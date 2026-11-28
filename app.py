@@ -355,8 +355,18 @@ def service_worker():
 
 @app.get("/healthz")
 def health():
-    """Bulutli server (Render, Railway) sayt tirikligini şu manzil orqali tekşiradi."""
-    return {"ok": True}
+    """Bulutli server (Render, Railway) sayt tirikligini şu manzil orqali tekşiradi.
+
+    Baza turi (postgres/sqlite) va ulaniş holati ham kōrsatiladi — havola va parol emas.
+    Baza işlamasa 503 qaytadi: Render buzuq versiyani işga tuşirmaydi.
+    """
+    try:
+        db = community.get_db()
+        db.execute("SELECT 1").fetchone()
+        return {"ok": True, "db": db.kind}
+    except Exception as error:  # noqa: BLE001 — sabab jurnalga yoziladi, foydalanuvçiga faqat tur
+        app.logger.error("Baza bilan ulaniş xatosi: %s", error)
+        return {"ok": False, "db": "error"}, 503
 
 
 @app.get("/favicon.ico")

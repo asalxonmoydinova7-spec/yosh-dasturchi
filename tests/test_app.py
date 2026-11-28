@@ -350,7 +350,10 @@ class CommunityTests(unittest.TestCase):
     def test_healthz(self):
         response = self.client.get("/healthz")
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.get_json()["ok"])
+        data = response.get_json()
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["db"], "postgres" if os.environ.get("YD_TEST_DATABASE_URL") else "sqlite")
+        self.assertNotIn("postgresql://", response.get_data(as_text=True))  # havola/parol çiqmaydi
 
     def test_foreign_origin_post_rejected(self):
         body = {"target": "site", "rating": 4, "kind": "praise", "text": "salom"}
