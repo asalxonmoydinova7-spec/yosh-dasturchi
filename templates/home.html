@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block body_class %}page-home{% endblock %}
+{% block layout %}
+<main id="main" class="home">
+  <section class="hero">
+    <div class="hero-copy reveal">
+      <span class="eyebrow">{{ t('hero_eyebrow') }}</span>
+      <h1>{{ t('hero_t1') }}<span class="hero-accent">{{ t('hero_a1') }}</span>{{ t('hero_t2') }}<span class="hero-accent alt">{{ t('hero_a2') }}</span>{{ t('hero_t3') }}</h1>
+      <p>{{ tr(book.subtitle) }}. {{ t('hero_text') }}</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{{ lesson_url(book.lessons[2]) }}">{{ t('start_reading') }} <span aria-hidden="true">→</span></a>
+        <a class="btn btn-soft btn-lg" href="{{ url_for('games_hub') }}">🎮 {{ t('nav_games') }}</a>
+        <a class="btn btn-ghost btn-lg" href="{{ url_for('grades_hub') }}">🎓 {{ t('nav_grades') }}</a>
+      </div>
+      <ul class="hero-stats">
+        <li><strong>{{ book.chapters|length - 1 }}</strong> {{ t('stat_chapters') }}</li>
+        <li><strong>{{ book.lessons|length }}</strong> {{ t('stat_lessons') }}</li>
+        <li><strong>{{ games|length }}</strong> {{ t('stat_games') }}</li>
+        <li><strong>13</strong> {{ t('stat_animations') }}</li>
+      </ul>
+    </div>
+    <div class="hero-visual reveal" aria-hidden="true">
+      <div class="editor-window">
+        <div class="editor-dots"><span></span><span></span><span></span><em>hello.py</em></div>
+        <pre class="typing-code" data-typing>for i in range(3):
+    print("{{ {'uz': 'Salom, dunyo!', 'ru': 'Привет, мир!', 'en': 'Hello, world!'}[lang] }}", i)</pre>
+        <div class="editor-output" data-typing-output></div>
+      </div>
+      <div class="hero-bubble b1">if</div>
+      <div class="hero-bubble b2">for</div>
+      <div class="hero-bubble b3">print()</div>
+      <div class="hero-robot">🤖</div>
+    </div>
+  </section>
+
+  <section class="features">
+    {% for i in range(1, 5) %}
+      <article class="feature reveal"><span class="feature-icon">{{ ['📖', '🎬', '▶️', '🎮'][i - 1] }}</span><h3>{{ t('f%d_title' % i) }}</h3><p>{{ t('f%d_text' % i) }}</p></article>
+    {% endfor %}
+  </section>
+
+  <section class="home-section">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">{{ t('try_eyebrow') }}</span><h2>{{ t('try_title') }}</h2></div>
+      <p class="muted">{{ t('try_text') }}</p>
+    </div>
+    <div class="widget reveal" data-widget="loop-animator"></div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">{{ t('toc_eyebrow') }}</span><h2>{{ t('toc_title') }}</h2></div>
+      <a class="link-more" href="{{ url_for('book_index') }}">{{ t('full_toc') }}</a>
+    </div>
+    <div class="chapter-grid">
+      {% for chapter in book.chapters if chapter.number %}
+        <a class="chapter-card reveal" href="{{ url_for('chapter_page', chapter_id=chapter.id) }}" style="--i: {{ loop.index0 }}">
+          <span class="chapter-icon">{{ chapter.icon }}</span>
+          <span class="chapter-kicker">{{ t('chapter_n', n=chapter.number) }}</span>
+          <strong>{{ tr(chapter.title) }}</strong>
+          <small>{{ tr(chapter.description) }}</small>
+          <span class="chapter-progress" data-chapter-progress="{{ chapter.id }}" data-chapter-total="{{ chapter.lesson_list|length }}" data-done-template="{{ t('lessons_done') }}">{{ t('lessons_n', n=chapter.lesson_list|length) }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">{{ t('games_eyebrow') }}</span><h2>{{ t('games_title') }}</h2></div>
+      <a class="link-more" href="{{ url_for('games_hub') }}">{{ t('all_games') }}</a>
+    </div>
+    <div class="mini-games">
+      {% for game in games %}
+        <a class="mini-game reveal game-color-{{ game.color }}" href="{{ url_for('game_page', slug=game.slug) }}">
+          <span class="game-card-icon">{{ game.icon }}</span>
+          <strong>{{ tr(game.title) }}</strong>
+          <small>{{ tr(game.topic) }}</small>
+          <span class="game-card-stars" data-game-stars="{{ game.slug }}" data-game-levels="{{ game.levels }}"></span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="home-section grades-section" id="sinflar">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">{{ t('grades_eyebrow') }}</span><h2>{{ t('grades_title') }}</h2></div>
+      <p class="muted">{{ t('grades_text') }}</p>
+    </div>
+    {% include "partials/grade_grid.html" %}
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/widgets.js') }}" defer></script>
+{% endblock %}

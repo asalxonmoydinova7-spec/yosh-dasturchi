@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ t('search_eyebrow') }} — {{ tr(book.title) }}{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <span class="eyebrow">{{ t('search_eyebrow') }}</span>
+  <h1>{{ t('search_title') }}</h1>
+</div>
+<form class="search-page-form" action="{{ url_for('search_page') }}" role="search">
+  <input type="search" name="q" placeholder="{{ t('search_hint') }}" aria-label="{{ t('search_label') }}" data-search-page-input autofocus>
+  <button class="btn btn-primary" type="submit">{{ t('search_button') }}</button>
+</form>
+<p class="muted" data-search-status aria-live="polite"></p>
+<ol class="search-results" data-search-results></ol>
+{% endblock %}

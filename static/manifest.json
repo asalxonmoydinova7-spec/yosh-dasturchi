@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Yoş dasturçi — dasturlaş bōyiça elektron qōllanma",
+  "short_name": "Yoş dasturçi",
+  "description": "Maktab ōquvçilari uçun dasturlaş bōyiça interaktiv elektron ōquv qōllanma: Python, Scratch, C++, JavaScript, ōyinlar va testlar.",
+  "lang": "uz",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f7f8fc",
+  "theme_color": "#4f46e5",
+  "categories": ["education", "kids", "books"],
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/static/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Kitob", "short_name": "Kitob", "url": "/uz/kitob/", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Sinflar", "short_name": "Sinflar", "url": "/uz/sinflar/", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Ōyinlar", "short_name": "Ōyinlar", "url": "/uz/oyinlar/", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

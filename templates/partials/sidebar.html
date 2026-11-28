@@ -1,0 +1,39 @@
+<aside class="sidebar" id="sidebar" aria-label="{{ t('contents') }}">
+  <div class="sidebar-title">{{ t('contents') }}</div>
+  <nav class="toc-tree">
+    {% for chapter in book.chapters %}
+      {% set open_chapter = (current_chapter is defined and current_chapter == chapter.id) %}
+      <details class="toc-chapter" {% if open_chapter %}open{% endif %}>
+        <summary>
+          <span class="toc-chapter-num">{{ chapter.number if chapter.number else chapter.icon }}</span>
+          <span>{{ tr(chapter.title) }}</span>
+        </summary>
+        <ul>
+          <li><a class="toc-link toc-overview {% if request.endpoint == 'chapter_page' and open_chapter %}active{% endif %}" href="{{ url_for('chapter_page', chapter_id=chapter.id) }}">{{ t('chapter_about') }}</a></li>
+          {% for item in chapter.lesson_list %}
+            <li>
+              <a class="toc-link {% if lesson is defined and lesson.key == item.key %}active{% endif %}" href="{{ lesson_url(item) }}" data-lesson-key="{{ item.key }}">
+                {% if item.number %}<span class="toc-num">{{ item.number }}</span>{% endif %}
+                <span class="toc-text">{{ tr(item.title) }}</span>
+                <span class="toc-check" aria-hidden="true">✓</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endfor %}
+    <details class="toc-chapter toc-grades" {% if request.endpoint in ('grades_hub', 'grade_page') %}open{% endif %}>
+      <summary><span class="toc-chapter-num">🎓</span><span>{{ t('grades_center') }}</span></summary>
+      <ul class="grade-chips">
+        {% for grade in grades %}
+          <li><a class="grade-chip {% if grade is defined and request.view_args and request.view_args.get('number') == grade.n %}active{% endif %}" href="{{ url_for('grade_page', number=grade.n) }}" title="{{ tr(grade.title) }}">{{ grade.n }}</a></li>
+        {% endfor %}
+      </ul>
+    </details>
+  </nav>
+  <a class="sidebar-games" href="{{ url_for('games_hub') }}"><span aria-hidden="true">🎮</span> {{ t('games_center') }} <span class="sidebar-stars" data-total-stars-mini></span></a>
+  <div class="progress-card">
+    <div class="progress-row"><span>{{ t('your_progress') }}</span><strong data-progress-text>0 / {{ book.lessons|length }}</strong></div>
+    <div class="progress-track" role="progressbar" aria-label="{{ t('progress_label') }}" aria-valuemin="0" aria-valuemax="{{ book.lessons|length }}" aria-valuenow="0" data-progress-bar data-total="{{ book.lessons|length }}"><span></span></div>
+  </div>
+</aside>

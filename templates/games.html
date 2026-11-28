@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ t('games_page_title') }} — {{ tr(book.title) }}{% endblock %}
+{% macro game_card(game) %}
+  <article class="game-card reveal game-color-{{ game.color }}">
+    <div class="game-card-icon" aria-hidden="true">{{ game.icon }}</div>
+    <span class="game-kicker">{{ tr(game.topic) }}</span>
+    <h3>{{ tr(game.title) }}</h3>
+    <p>{{ tr(game.description) }}</p>
+    <div class="game-card-meta"><span>{{ t('levels_n', n=game.levels) }}</span><span class="game-card-stars" data-game-stars="{{ game.slug }}" data-game-levels="{{ game.levels }}"></span></div>
+    {% if related[game.slug] %}
+      <div class="game-chapters"><span>{{ t('lessons_label') }}</span>
+        {% for item in related[game.slug] %}<a href="{{ lesson_url(item) }}">{{ item.number }} {{ tr(item.title) }}</a>{% endfor %}
+      </div>
+    {% endif %}
+    <a class="btn btn-primary game-play" href="{{ url_for('game_page', slug=game.slug) }}">{{ t('play') }}</a>
+  </article>
+{% endmacro %}
+{% block content %}
+<section class="games-hero">
+  <div class="games-hero-copy">
+    <span class="eyebrow">{{ t('games_eyebrow') }}</span>
+    <h1>{{ t('games_page_title') }}</h1>
+    <p>{{ t('games_intro') }}</p>
+    <p class="games-total-stars"><span class="star-burst" aria-hidden="true">★</span> <strong data-total-stars>0</strong> {{ t('stars_collected') }}</p>
+  </div>
+  <div class="games-hero-art" aria-hidden="true">
+    <span class="pixel-robot">🤖</span>
+    <span class="hero-float hf-1">{ }</span><span class="hero-float hf-2">print()</span>
+    <span class="hero-float hf-3">for</span><span class="hero-float hf-4">if</span><span class="hero-float hf-5">★</span>
+  </div>
+</section>
+
+<h2 class="games-group-title">{{ t('topic_games') }}</h2>
+{% for group in groups %}
+  <section class="games-group">
+    <h3 class="games-chapter"><span>{{ group.chapter.icon }}</span>{% if group.chapter.number %}{{ group.chapter.number }}. {% endif %}{{ tr(group.chapter.title) }}</h3>
+    <div class="game-grid">{% for game in group.games %}{{ game_card(game) }}{% endfor %}</div>
+  </section>
+{% endfor %}
+
+<h2 class="games-group-title">✨ {{ t('fun_games') }}</h2>
+<div class="game-grid">{% for game in fun_games %}{{ game_card(game) }}{% endfor %}</div>
+{% endblock %}

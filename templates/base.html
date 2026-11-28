@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="{{ lang }}" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{% block title %}{{ tr(book.title) }}{% endblock %}</title>
+  <meta name="description" content="{{ tr(book.subtitle) }}">
+  {# PWA: telefon asosiy ekraniga ilova sifatida qōşiş (Android, iOS) #}
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1e2d" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Yoş dasturçi">
+  <meta name="application-name" content="Yoş dasturçi">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='icons/favicon-32.png') }}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+  {% for code in languages %}<link rel="alternate" hreflang="{{ code }}" href="{{ switch_url(code) }}">
+  {% endfor %}
+  <script>
+    (function () {
+      var saved = localStorage.getItem("yd-theme");
+      var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+    // Şrift ōlçami va ranglar (yd-look) — sahifa çizilişidan oldin qōllanadi
+    window.ydApplyLook = function (look) {
+      var root = document.documentElement, style = root.style, hex = /^#[0-9a-f]{6}$/i;
+      look = look || {};
+      if (look.zoom && look.zoom !== 1) style.setProperty("--yd-zoom", look.zoom); else style.removeProperty("--yd-zoom");
+      if (hex.test(look.bg || "")) { style.setProperty("--bg", look.bg); root.setAttribute("data-custom-bg", ""); }
+      else { style.removeProperty("--bg"); root.removeAttribute("data-custom-bg"); }
+      if (hex.test(look.accent || "")) {
+        var n = parseInt(look.accent.slice(1), 16);
+        style.setProperty("--accent", look.accent);
+        style.setProperty("--accent-rgb", (n >> 16) + ", " + ((n >> 8) & 255) + ", " + (n & 255));
+        root.setAttribute("data-custom-accent", "");
+      } else {
+        style.removeProperty("--accent"); style.removeProperty("--accent-rgb"); root.removeAttribute("data-custom-accent");
+      }
+    };
+    try { window.ydApplyLook(JSON.parse(localStorage.getItem("yd-look"))); } catch (e) { /* saqlanmagan */ }
+    window.YD = { lang: "{{ lang }}", searchIndex: "{{ url_for('search_index') }}", t: {{ js_strings|tojson }} };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/widgets.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/games.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/extra.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/community.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">{{ t('skip') }}</a>
+  <header class="topbar">
+    <button class="icon-btn menu-toggle" type="button" aria-label="{{ t('menu') }}" aria-controls="sidebar" aria-expanded="false">☰</button>
+    <a class="brand" href="{{ url_for('home') }}">
+      <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+      <span class="brand-text">{{ tr(book.title) }}</span>
+    </a>
+    {% set nav_items = [
+      ('book_index', ('book_index', 'chapter_page', 'lesson_page'), '📖', t('nav_book')),
+      ('grades_hub', ('grades_hub', 'grade_page'), '🎓', t('nav_grades')),
+      ('games_hub', ('games_hub', 'game_page'), '🎮', t('nav_games')),
+      ('reviews_page', ('reviews_page',), '💬', t('nav_reviews')),
+    ] %}
+    <nav class="top-nav" aria-label="{{ t('nav_book') }}">
+      {% for endpoint, active_on, icon, label in nav_items %}
+        <a href="{{ url_for(endpoint) }}" class="{% if request.endpoint in active_on %}active{% endif %}" title="{{ label }}">{{ icon }} <span>{{ label }}</span>{% if endpoint == 'games_hub' %} <small class="nav-stars" data-total-stars-mini></small>{% endif %}</a>
+      {% endfor %}
+    </nav>
+    <form class="search-box" id="site-search" action="{{ url_for('search_page') }}" role="search" data-search-box>
+      <span aria-hidden="true">⌕</span>
+      <input type="search" name="q" placeholder="{{ t('search_placeholder') }}" autocomplete="off" enterkeyhint="search" aria-label="{{ t('search_label') }}" data-search-input>
+      <kbd>/</kbd>
+      <div class="search-dropdown" data-search-dropdown hidden></div>
+    </form>
+    {# Telefonda: qidiriş va “til + sozlamalar” ixçam tugmalar orqali oçiladi #}
+    <button class="icon-btn search-toggle" type="button" aria-label="{{ t('search_open') }}" title="{{ t('search_open') }}" aria-controls="site-search" aria-expanded="false" data-search-toggle>🔍</button>
+    <button class="icon-btn actions-toggle" type="button" aria-label="{{ t('more_menu') }}" title="{{ t('more_menu') }}" aria-controls="top-actions" aria-expanded="false" data-actions-toggle>⚙️</button>
+    <div class="top-actions" id="top-actions" data-top-actions>
+    <div class="lang-switch" role="group" aria-label="{{ t('language') }}">
+      {% for code, name in languages.items() %}
+        <a href="{{ switch_url(code) }}" class="{% if code == lang %}active{% endif %}" hreflang="{{ code }}" lang="{{ code }}" title="{{ name }}" data-lang-link="{{ code }}" {% if code == lang %}aria-current="true"{% endif %}>{{ short_lang[code] }}</a>
+      {% endfor %}
+    </div>
+    <button class="icon-btn contact-btn" type="button" aria-label="{{ t('contact') }}" title="{{ t('contact') }}" aria-haspopup="dialog" data-contact-open>✉️</button>
+    <div class="look-wrap">
+      <button class="icon-btn look-toggle" type="button" aria-label="{{ t('settings') }}" title="{{ t('settings') }}" aria-expanded="false" aria-controls="look-panel" data-look-toggle>Aa</button>
+      <div class="look-panel" id="look-panel" role="group" aria-label="{{ t('settings') }}" hidden data-look-panel>
+        <div class="look-title">{{ t('settings') }}</div>
+        <div class="look-section">
+          <span class="look-label">{{ t('font_size') }}</span>
+          <div class="look-font">
+            <button class="look-btn" type="button" data-font-step="-1" aria-label="{{ t('font_smaller') }}" title="{{ t('font_smaller') }}">A−</button>
+            <output class="look-value" data-font-value>100%</output>
+            <button class="look-btn" type="button" data-font-step="1" aria-label="{{ t('font_bigger') }}" title="{{ t('font_bigger') }}">A+</button>
+            <button class="look-btn look-reset" type="button" data-font-step="0">{{ t('reset') }}</button>
+          </div>
+        </div>
+        <div class="look-section">
+          <span class="look-label">{{ t('colors') }}</span>
+          <label class="look-color"><input type="color" value="#f7f8fc" data-look-color="bg"><span>{{ t('bg_color') }}</span></label>
+          <label class="look-color"><input type="color" value="#4f46e5" data-look-color="accent"><span>{{ t('accent_color') }}</span></label>
+          <div class="look-swatches" role="group" aria-label="{{ t('accent_color') }}">
+            {% for color in ('#4f46e5', '#0ea5e9', '#14b8a6', '#16a34a', '#f59e0b', '#e11d48', '#9333ea') %}
+              <button type="button" class="look-swatch" style="--sw: {{ color }}" data-accent-preset="{{ color }}" aria-label="{{ color }}"></button>
+            {% endfor %}
+          </div>
+          <button class="look-btn look-reset look-reset-colors" type="button" data-colors-reset>{{ t('reset') }}</button>
+        </div>
+      </div>
+    </div>
+    <button class="icon-btn theme-toggle" type="button" aria-label="{{ t('theme') }}" title="{{ t('theme') }}" data-theme-toggle><span class="sun">☀️</span><span class="moon">🌙</span></button>
+    </div>
+  </header>
+
+  {# Telefon va planşetda: pastki navigatsiya paneli (mobil ilovalardagi kabi) #}
+  <nav class="bottom-nav" aria-label="{{ t('nav_book') }}">
+    {% for endpoint, active_on, icon, label in nav_items %}
+      <a href="{{ url_for(endpoint) }}" class="{% if request.endpoint in active_on %}active{% endif %}" {% if request.endpoint in active_on %}aria-current="page"{% endif %}><span class="bottom-nav-icon" aria-hidden="true">{{ icon }}</span><span>{{ label }}</span></a>
+    {% endfor %}
+  </nav>
+  <button class="toc-fab" type="button" aria-label="{{ t('page_toc_open') }}" title="{{ t('on_this_page') }}" aria-expanded="false" hidden data-toc-toggle><span aria-hidden="true">📑</span></button>
+  <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
+
+  {% block layout %}
+  <div class="layout">
+    {% include "partials/sidebar.html" %}
+    <main id="main" class="content">
+      {% block content %}{% endblock %}
+    </main>
+    {% block aside %}<div class="aside-spacer"></div>{% endblock %}
+  </div>
+  {% endblock %}
+
+  <footer class="site-footer">
+    <nav class="footer-grades" aria-label="{{ t('nav_grades') }}">
+      <span>🎓 {{ t('grades_center') }}:</span>
+      {% for grade in grades %}<a href="{{ url_for('grade_page', number=grade.n) }}">{{ grade.n }}</a>{% endfor %}
+    </nav>
+    <p><strong>{{ tr(book.title) }}</strong> — {{ tr(book.subtitle) }}.</p>
+    <p class="muted">{{ t('footer_note') }}</p>
+    <p class="site-stats" data-site-stats>
+      <span title="{{ t('online_title') }}"><i class="online-dot" aria-hidden="true"></i><b data-stat-online>—</b> {{ t('stat_online') }}</span>
+      <span title="{{ t('views_title') }}">👁 <b data-stat-views>—</b> {{ t('stat_views') }}</span>
+      <a href="{{ url_for('reviews_page') }}">💬 {{ t('nav_reviews') }}</a>
+      <button type="button" class="link-btn" data-contact-open>✉️ {{ t('contact') }}</button>
+      <button type="button" class="link-btn install-btn" hidden data-install data-ios-hint="{{ t('install_ios') }}">{{ t('install_app') }}</button>
+    </p>
+  </footer>
+
+  <dialog class="contact-modal" id="contact-modal" aria-labelledby="contact-title" data-contact-modal>
+    <div class="contact-head">
+      <h2 id="contact-title">{{ t('contact_title') }}</h2>
+      <button class="icon-btn" type="button" aria-label="{{ t('close') }}" title="{{ t('close') }}" data-contact-close>✕</button>
+    </div>
+    <div class="contact-body">
+      <div class="contact-services">
+        <p class="muted">{{ t('contact_intro') }}</p>
+        <h3>{{ t('services_title') }}</h3>
+        <button type="button" class="service-card" data-topic-pick="school"><span>🏫</span><strong>{{ t('svc_school') }}</strong><small>{{ t('svc_school_text') }}</small></button>
+        <button type="button" class="service-card" data-topic-pick="lesson_request"><span>📚</span><strong>{{ t('svc_lesson') }}</strong><small>{{ t('svc_lesson_text') }}</small></button>
+        <button type="button" class="service-card" data-topic-pick="cooperation"><span>🤝</span><strong>{{ t('svc_coop') }}</strong><small>{{ t('svc_coop_text') }}</small></button>
+      </div>
+      <form class="contact-form yd-form" data-contact-form novalidate>
+        <label>{{ t('contact_name') }} *<input name="name" maxlength="80" required autocomplete="name"></label>
+        <label>{{ t('contact_contact') }} *<input name="contact" maxlength="120" required autocomplete="email"></label>
+        <label>{{ t('contact_topic') }}
+          <select name="topic">
+            {% for topic in contact_topics %}<option value="{{ topic }}">{{ t('topic_' ~ topic) }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>{{ t('contact_message') }} *<textarea name="text" rows="5" maxlength="3000" required></textarea></label>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ t('send') }}</button>
+          <p class="form-status" role="status" data-form-status></p>
+        </div>
+      </form>
+      <section class="my-messages" aria-labelledby="my-messages-title">
+        <h3 id="my-messages-title">📨 {{ t('my_messages') }}</h3>
+        <ol class="my-message-list" data-my-messages aria-live="polite"></ol>
+      </section>
+    </div>
+  </dialog>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/community.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

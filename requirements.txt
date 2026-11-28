@@ -1,0 +1,5 @@
+Flask>=3.0,<4
+Markdown>=3.5,<4
+python-dotenv>=1.0,<2
+# Bulutli server (Render, Railway — Linux) uçun WSGI server. Windows’da kerak emas (u yerda: python app.py).
+gunicorn>=22,<24; platform_system != "Windows"

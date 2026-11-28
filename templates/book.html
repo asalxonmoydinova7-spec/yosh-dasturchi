@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ t('contents') }} — {{ tr(book.title) }}{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <span class="eyebrow">{{ t('book_eyebrow') }}</span>
+  <h1>{{ t('contents') }}</h1>
+  <p class="lead">{{ tr(book.subtitle) }}. {{ t('book_lead') }}</p>
+</div>
+<ol class="book-toc">
+  {% for chapter in book.chapters %}
+    <li class="book-chapter reveal">
+      <a class="book-chapter-head" href="{{ url_for('chapter_page', chapter_id=chapter.id) }}">
+        <span class="chapter-icon">{{ chapter.icon }}</span>
+        <span><span class="chapter-kicker">{% if chapter.number %}{{ t('chapter_n', n=chapter.number) }}{% else %}{{ t('intro') }}{% endif %}</span><strong>{{ tr(chapter.title) }}</strong></span>
+      </a>
+      <p class="muted">{{ tr(chapter.description) }}</p>
+      <ul>
+        {% for item in chapter.lesson_list %}
+          <li><a href="{{ lesson_url(item) }}" data-lesson-key="{{ item.key }}">{% if item.number %}<span class="toc-num">{{ item.number }}</span>{% endif %}{{ tr(item.title) }}<span class="toc-check" aria-hidden="true">✓</span></a></li>
+        {% endfor %}
+      </ul>
+    </li>
+  {% endfor %}
+</ol>
+{% endblock %}

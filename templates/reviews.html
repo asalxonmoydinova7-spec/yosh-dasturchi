@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ t('reviews_title') }} — {{ tr(book.title) }}{% endblock %}
+{% block content %}
+<section class="page-intro">
+  <span class="eyebrow">{{ t('reviews_eyebrow') }}</span>
+  <h1>{{ t('reviews_title') }}</h1>
+  <p class="lead">{{ t('reviews_intro') }}</p>
+</section>
+{% with form_target="site", list_target="all", heading=t('review_site_title'), show_filter=true %}
+  {% include "partials/feedback.html" %}
+{% endwith %}
+{% endblock %}

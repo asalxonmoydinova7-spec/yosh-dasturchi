@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Internet yōq — Yoş dasturçi</title>
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); background: #f7f8fc; color: #1d2136; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; }
+    @media (prefers-color-scheme: dark) { body { background: #12141f; color: #e7e9f5; } .card { background: #1b1e2d !important; border-color: #2c3148 !important; } .muted { color: #9aa1c0 !important; } }
+    .card { width: min(440px, 100%); padding: 32px 24px; border: 1px solid #e3e6f0; border-radius: 20px; background: #fff; box-shadow: 0 8px 30px rgba(30, 35, 70, .08); }
+    img { width: 72px; height: 72px; border-radius: 18px; }
+    h1 { margin: 16px 0 8px; font-size: 22px; }
+    p { margin: 6px 0; }
+    .muted { color: #6b7290; font-size: 14px; }
+    button { min-height: 48px; margin-top: 18px; padding: 0 24px; border: 0; border-radius: 12px; background: #4f46e5; color: #fff; font: 700 16px system-ui, sans-serif; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="/static/icons/icon-192.png" alt="">
+    <h1>📶 Internet aloqasi yōq</h1>
+    <p>Bu sahifa hali telefoningizga saqlanmagan. Avval oçilgan darslar internetsiz ham oçiladi.</p>
+    <p class="muted" lang="ru">Нет подключения к интернету. Ранее открытые уроки доступны без сети.</p>
+    <p class="muted" lang="en">You are offline. Lessons you opened before still work without the internet.</p>
+    <button type="button" onclick="location.reload()">↻ Qayta urinib kōriş</button>
+  </main>
+</body>
+</html>

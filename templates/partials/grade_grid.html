@@ -1,0 +1,16 @@
+{% for level in ['primary', 'middle', 'high'] %}
+  <div class="grade-level">
+    <h3 class="grade-level-title">{{ t('level_' ~ level) }}</h3>
+    <div class="grade-grid">
+      {% for grade in grades if grade.level == level %}
+        <a class="grade-card reveal grade-{{ level }}" href="{{ url_for('grade_page', number=grade.n) }}" style="--i: {{ loop.index0 }}">
+          <span class="grade-badge">{{ grade.n }}</span>
+          <span class="grade-icon" aria-hidden="true">{{ grade.icon }}</span>
+          <span class="grade-label">{{ t('grade_n', n=grade.n) }} · {{ t('age') }} {{ grade.age }}</span>
+          <strong>{{ tr(grade.title) }}</strong>
+          <small>{{ grade.tools }}</small>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+{% endfor %}

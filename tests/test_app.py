@@ -1,0 +1,493 @@
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import app  # noqa: E402
+from games import GAMES  # noqa: E402
+from i18n import LANGUAGES, UI  # noqa: E402
+from render import plain_text, render_markdown  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+JS = ROOT / "static" / "js"
+
+
+class LanguageTests(unittest.TestCase):
+    def setUp(self):
+        app.app.config.update(TESTING=True)
+        self.client = app.app.test_client()
+
+    def test_root_redirects_to_language(self):
+        self.assertEqual(self.client.get("/").headers["Location"], "/uz/")
+        self.client.set_cookie("yd-lang", "ru")
+        self.assertEqual(self.client.get("/").headers["Location"], "/ru/")
+
+    def test_every_language_has_every_ui_key(self):
+        for lang in LANGUAGES:
+            self.assertEqual(set(UI[lang]) ^ set(UI["uz"]), set(), lang)
+
+    def test_pages_are_translated(self):
+        expected = {"uz": "Kitob boblari", "ru": "Главы учебника", "en": "Chapters"}
+        for lang, text in expected.items():
+            with self.subTest(lang=lang):
+                html = self.client.get(f"/{lang}/").get_data(as_text=True)
+                self.assertIn(f'<html lang="{lang}"', html)
+                self.assertIn(text, html)
+
+    def test_language_switcher_keeps_the_same_page(self):
+        html = self.client.get("/ru/kitob/04-sikllar/for-sikli/").get_data(as_text=True)
+        self.assertIn('href="/uz/kitob/04-sikllar/for-sikli/"', html)
+        self.assertIn('href="/en/kitob/04-sikllar/for-sikli/"', html)
+        html = self.client.get("/en/qidiruv/?q=loop").get_data(as_text=True)
+        self.assertIn('href="/uz/qidiruv/?q=loop"', html)
+
+    def test_every_lesson_is_translated(self):
+        for lesson in app.BOOK["lessons"]:
+            for lang in LANGUAGES:
+                path = ROOT / "content" / lang / lesson["chapter_id"] / f"{lesson['slug']}.md"
+                with self.subTest(lang=lang, lesson=lesson["slug"]):
+                    self.assertTrue(path.is_file(), path)
+
+    def test_translated_lessons_keep_the_same_widgets_and_quizzes(self):
+        for lesson in app.BOOK["lessons"]:
+            sources = {
+                lang: (ROOT / "content" / lang / lesson["chapter_id"] / f"{lesson['slug']}.md").read_text(encoding="utf-8")
+                for lang in LANGUAGES
+            }
+            widgets = {lang: re.findall(r"^:::\s*widget\s+([\w-]+)", text, re.M) for lang, text in sources.items()}
+            quizzes = {lang: len(re.findall(r"^\? ", text, re.M)) for lang, text in sources.items()}
+            with self.subTest(lesson=lesson["slug"]):
+                self.assertEqual(widgets["ru"], widgets["uz"])
+                self.assertEqual(widgets["en"], widgets["uz"])
+                self.assertEqual(quizzes["ru"], quizzes["uz"])
+                self.assertEqual(quizzes["en"], quizzes["uz"])
+
+    def test_unknown_language_is_404(self):
+        self.assertEqual(self.client.get("/de/").status_code, 404)
+
+
+class PageTests(unittest.TestCase):
+    def setUp(self):
+        app.app.config.update(TESTING=True)
+        self.client = app.app.test_client()
+
+    def test_every_page_opens_in_every_language(self):
+        routes = ["/", "/kitob/", "/oyinlar/", "/sinflar/", "/qidiruv/?q=x"]
+        routes += [f"/kitob/{c['id']}/" for c in app.BOOK["chapters"]]
+        routes += [f"/kitob/{l['chapter_id']}/{l['slug']}/" for l in app.BOOK["lessons"]]
+        routes += [f"/oyinlar/{g['slug']}/" for g in GAMES]
+        routes += [f"/sinflar/{g['n']}/" for g in app.GRADES]
+        for lang in LANGUAGES:
+            for route in routes:
+                with self.subTest(url=f"/{lang}{route}"):
+                    response = self.client.get(f"/{lang}{route}")
+                    self.assertEqual(response.status_code, 200)
+                    html = response.get_data(as_text=True)
+                    for leftover in (":::", "YDBLOCK", "```"):
+                        self.assertNotIn(leftover, html)
+
+    def test_lesson_numbering_and_game_banner(self):
+        html = self.client.get("/en/kitob/04-sikllar/for-sikli/").get_data(as_text=True)
+        self.assertIn('<span class="sec-num">4.1</span>', html)
+        self.assertIn('<span class="sec-num">4.1.1</span>', html)
+        self.assertIn('href="/en/oyinlar/range/"', html)
+        self.assertNotIn("translation-notice", html)
+
+    def test_widgets_used_in_content_exist(self):
+        source = (JS / "widgets.js").read_text(encoding="utf-8")
+        defined = {a or b for a, b in re.findall(r'WIDGETS(?:\["([\w-]+)"\]|\.(\w+)) = ', source)}
+        used = set()
+        for path in (ROOT / "content").rglob("*.md"):
+            used.update(re.findall(r"^:::\s*widget\s+([\w-]+)", path.read_text(encoding="utf-8"), re.M))
+        self.assertEqual(used - defined, set())
+
+    def test_search_index_per_language(self):
+        for lang in LANGUAGES:
+            entries = self.client.get(f"/{lang}/qidiruv.json").get_json()
+            self.assertEqual(len(entries), len(app.BOOK["lessons"]) + len(app.GRADES))
+            self.assertTrue(all(entry["url"].startswith(f"/{lang}/") for entry in entries))
+
+    def test_unknown_pages_return_404(self):
+        for route in ("/uz/kitob/yoq/", "/ru/kitob/01-algoritmlar/yoq/", "/en/oyinlar/yoq/", "/uz/sinflar/12/"):
+            with self.subTest(route=route):
+                self.assertEqual(self.client.get(route).status_code, 404)
+
+
+class GradeTests(unittest.TestCase):
+    def setUp(self):
+        app.app.config.update(TESTING=True)
+        self.client = app.app.test_client()
+
+    def test_grades_cover_one_to_eleven(self):
+        self.assertEqual([grade["n"] for grade in app.GRADES], list(range(1, 12)))
+
+    def test_grade_content_exists_and_links_are_valid(self):
+        game_slugs = {game["slug"] for game in GAMES}
+        for grade in app.GRADES:
+            self.assertTrue(set(grade["games"]) <= game_slugs, grade["n"])
+            self.assertTrue(set(grade["lessons"]) <= set(app.LESSONS_BY_KEY), grade["n"])
+            for lang in LANGUAGES:
+                self.assertTrue((ROOT / "content" / lang / "sinflar" / f"{grade['n']}.md").is_file())
+                self.assertEqual(len(grade["topics"][lang]), len(grade["topics"]["uz"]))
+
+    def test_home_has_grades_section_at_the_bottom(self):
+        html = self.client.get("/uz/").get_data(as_text=True)
+        self.assertIn('id="sinflar"', html)
+        self.assertGreater(html.index('id="sinflar"'), html.index("mini-games"))
+        for n in range(1, 12):
+            self.assertIn(f'href="/uz/sinflar/{n}/"', html)
+
+
+class GameTests(unittest.TestCase):
+    NAMES = {
+        "robot": "ROBOT_LEVELS", "types": "TYPE_LEVELS", "trace": "TRACE_LEVELS", "bug": "BUG_LEVELS",
+        "turtle": "TURTLE_LEVELS", "parsons": "PARSONS_LEVELS", "memory": "MEMORY_LEVELS",
+        "gates": "GATES_LEVELS", "range": "RANGE_LEVELS", "index": "INDEX_LEVELS", "funcs": "FUNCS_LEVELS",
+        "crossword": "CROSSWORD_LEVELS", "wordsearch": "WORDSEARCH_LEVELS", "dict": "DICT_LEVELS",
+    }
+
+    def test_every_chapter_with_lessons_has_its_own_game(self):
+        chapters = {game["chapter"] for game in GAMES}
+        for chapter in app.BOOK["chapters"]:
+            if chapter["number"]:
+                self.assertIn(chapter["id"], chapters)
+
+    def test_game_levels_match_javascript(self):
+        source = (JS / "games.js").read_text(encoding="utf-8") + (JS / "games-extra.js").read_text(encoding="utf-8")
+        for game in GAMES:
+            with self.subTest(game=game["slug"]):
+                match = re.search(rf"const {self.NAMES[game['slug']]} = \[(.*?)\n  \];", source, re.S)
+                self.assertIsNotNone(match)
+                pattern = r"^    \[" if game["slug"] == "types" else r"^    \{"
+                self.assertEqual(len(re.findall(pattern, match.group(1), re.M)), game["levels"])
+
+    def test_extra_games_are_registered(self):
+        source = (JS / "games-extra.js").read_text(encoding="utf-8")
+        for slug in ("parsons", "memory", "gates", "range", "index", "funcs", "crossword", "wordsearch", "dict"):
+            self.assertIn(f"GAMES.{slug} = ", source)
+
+    def test_game_translations_complete(self):
+        for game in GAMES:
+            for field in ("title", "topic", "description"):
+                self.assertEqual(set(game[field]), set(LANGUAGES), f"{game['slug']}.{field}")
+
+    def test_book_translations_complete(self):
+        book = json.loads((ROOT / "content" / "book.json").read_text(encoding="utf-8"))
+        for chapter in book["chapters"]:
+            self.assertEqual(set(chapter["title"]), set(LANGUAGES))
+            for lesson in chapter["lessons"]:
+                self.assertEqual(set(lesson["title"]), set(LANGUAGES))
+
+
+class CommunityTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+
+        self.tmp = tempfile.TemporaryDirectory()
+        app.app.config.update(
+            TESTING=True, DATABASE=str(Path(self.tmp.name) / "test.db"), POST_INTERVAL=0, BOT_TOKEN="", ADMIN_CHAT_ID=""
+        )
+        self.client = app.app.test_client()
+        self.sent = []
+        self._original_send = app.community.send_telegram
+        app.community.send_telegram = lambda text: self.sent.append(text) or True
+
+    def tearDown(self):
+        app.community.send_telegram = self._original_send
+        self.tmp.cleanup()
+
+    def test_views_and_online(self):
+        key = app.BOOK["lessons"][0]["key"]
+        self.assertEqual(self.client.post("/api/views", json={"key": key}).get_json()["views"], 1)
+        self.assertEqual(self.client.post("/api/views", json={"key": key}).get_json()["views"], 2)
+        self.assertEqual(self.client.post("/api/views", json={"key": "yoq/dars"}).status_code, 404)
+        self.client.post("/api/presence", json={"sid": "abcdefgh1"})
+        data = self.client.post("/api/presence", json={"sid": "abcdefgh2"}).get_json()
+        self.assertEqual(data["online"], 2)
+        self.assertEqual(data["total_views"], 2)
+        self.assertEqual(self.client.post("/api/presence", json={"sid": "<bad>"}).status_code, 400)
+        self.assertEqual(self.client.get(f"/api/stats?lesson={key}").get_json()["views"], 2)
+
+    def test_reviews_are_saved_listed_and_sent_to_telegram(self):
+        key = app.BOOK["lessons"][1]["key"]
+        response = self.client.post(
+            "/api/reviews", json={"target": key, "rating": 5, "kind": "praise", "name": "Ali", "text": "Zōr <b>dars</b>", "lang": "en"}
+        )
+        self.assertEqual(response.status_code, 201)
+        self.client.post("/api/reviews", json={"target": "site", "rating": 3, "kind": "issue", "text": "Kiçik xato bor"})
+        self.assertEqual(len(self.sent), 2)
+        self.assertIn("&lt;b&gt;dars&lt;/b&gt;", self.sent[0])  # Telegram HTML uçun ekranlangan
+
+        lesson_list = self.client.get(f"/api/reviews?target={key}&lang=en").get_json()
+        self.assertEqual(lesson_list["count"], 1)
+        self.assertEqual(lesson_list["reviews"][0]["target_url"], f"/en/kitob/{key}/")
+        everything = self.client.get("/api/reviews?target=all").get_json()
+        self.assertEqual(everything["count"], 2)
+        self.assertEqual(everything["average"], 4.0)
+        self.assertEqual(everything["distribution"]["3"], 1)
+
+    def test_review_validation(self):
+        bad = [
+            {"target": "site", "rating": 0, "kind": "praise", "text": "salom"},
+            {"target": "site", "rating": 6, "kind": "praise", "text": "salom"},
+            {"target": "site", "rating": 4, "kind": "yomon", "text": "salom"},
+            {"target": "site", "rating": 4, "kind": "praise", "text": "a"},
+            {"target": "yoq", "rating": 4, "kind": "praise", "text": "salom"},
+        ]
+        for body in bad:
+            with self.subTest(body=body):
+                self.assertEqual(self.client.post("/api/reviews", json=body).status_code, 400)
+        # yaşirin maydonni tōldirgan bot — jim e’tiborsiz qoldiriladi
+        self.client.post("/api/reviews", json={"target": "site", "rating": 4, "kind": "praise", "text": "spam", "website": "x"})
+        self.assertEqual(self.client.get("/api/reviews").get_json()["count"], 0)
+        self.assertEqual(self.sent, [])
+
+    def test_throttle(self):
+        app.app.config["POST_INTERVAL"] = 60
+        app.community._last_post.clear()
+        body = {"target": "site", "rating": 4, "kind": "praise", "text": "salom"}
+        self.assertEqual(self.client.post("/api/reviews", json=body).status_code, 201)
+        self.assertEqual(self.client.post("/api/reviews", json=body).status_code, 429)
+        app.community._last_post.clear()
+
+    def test_proxy_ip_trusted_only_from_local_tunnel(self):
+        app.app.config["POST_INTERVAL"] = 60
+        app.community._last_post.clear()
+        body = {"target": "site", "rating": 4, "kind": "praise", "text": "salom"}
+        try:
+            # Tunnel (cloudflared/ngrok) şu kompyuterdan, 127.0.0.1 dan keladi — haqiqiy IP sarlavhadan olinadi
+            tunnel = {"REMOTE_ADDR": "127.0.0.1"}
+            first = self.client.post("/api/reviews", json=body, environ_base=tunnel, headers={"CF-Connecting-IP": "203.0.113.7"})
+            other = self.client.post("/api/reviews", json=body, environ_base=tunnel, headers={"CF-Connecting-IP": "198.51.100.9"})
+            again = self.client.post("/api/reviews", json=body, environ_base=tunnel, headers={"X-Forwarded-For": "203.0.113.7"})
+            self.assertEqual((first.status_code, other.status_code, again.status_code), (201, 201, 429))
+            # Lokal tarmoqdagi qurilma X-Forwarded-For’ni soxtalaştirsa — e’tiborga olinmaydi
+            lan = {"REMOTE_ADDR": "192.168.1.50"}
+            self.assertEqual(self.client.post("/api/reviews", json=body, environ_base=lan, headers={"X-Forwarded-For": "1.1.1.1"}).status_code, 201)
+            self.assertEqual(self.client.post("/api/reviews", json=body, environ_base=lan, headers={"X-Forwarded-For": "2.2.2.2"}).status_code, 429)
+        finally:
+            app.app.config["POST_INTERVAL"] = 0
+            app.community._last_post.clear()
+
+    def test_proxy_scheme_and_host(self):
+        from werkzeug.test import EnvironBuilder
+        from werkzeug.wrappers import Request
+
+        seen = {}
+
+        def probe(environ, start_response):
+            req = Request(environ)
+            seen.update(scheme=req.scheme, host=req.host, ip=req.remote_addr)
+            start_response("200 OK", [])
+            return [b"ok"]
+
+        wrapped = app.TrustedProxyFix(probe)
+        headers = {"X-Forwarded-Proto": "https", "X-Forwarded-Host": "abc.trycloudflare.com", "CF-Connecting-IP": "203.0.113.7"}
+        for remote, expected in (
+            ("127.0.0.1", {"scheme": "https", "host": "abc.trycloudflare.com", "ip": "203.0.113.7"}),
+            ("192.168.1.50", {"scheme": "http", "host": "localhost", "ip": "192.168.1.50"}),  # begona qurilmaga işonilmaydi
+        ):
+            environ = EnvironBuilder(path="/", headers=headers, environ_base={"REMOTE_ADDR": remote}).get_environ()
+            list(wrapped(environ, lambda *args: None))
+            self.assertEqual(seen, expected, remote)
+
+    def test_cloud_proxy_mode(self):
+        """Render/Railway: TRUST_PROXY=1 — platforma proksisi (127.0.0.1 emas) sarlavhalariga işoniladi."""
+        from werkzeug.test import EnvironBuilder
+        from werkzeug.wrappers import Request
+
+        seen = {}
+
+        def probe(environ, start_response):
+            req = Request(environ)
+            seen.update(scheme=req.scheme, host=req.host, ip=req.remote_addr)
+            start_response("200 OK", [])
+            return [b"ok"]
+
+        cloud = app.TrustedProxyFix(probe, trust_all=True)
+        headers = {"X-Forwarded-Proto": "https", "X-Forwarded-Host": "yosh-dasturchi.onrender.com",
+                   "X-Forwarded-For": "1.2.3.4, 10.0.0.9", "CF-Connecting-IP": "203.0.113.7"}
+        environ = EnvironBuilder(path="/", headers=headers, environ_base={"REMOTE_ADDR": "10.0.0.9"}).get_environ()
+        list(cloud(environ, lambda *args: None))
+        self.assertEqual(seen, {"scheme": "https", "host": "yosh-dasturchi.onrender.com", "ip": "203.0.113.7"})
+        # Standart (TRUST_PROXY yōq): begona manzildan kelgan sarlavhalarga işonilmaydi
+        local = app.TrustedProxyFix(probe, trust_all=False)
+        environ = EnvironBuilder(path="/", headers=headers, environ_base={"REMOTE_ADDR": "10.0.0.9"}).get_environ()
+        list(local(environ, lambda *args: None))
+        self.assertEqual(seen["ip"], "10.0.0.9")
+
+    def test_healthz(self):
+        response = self.client.get("/healthz")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["ok"])
+
+    def test_foreign_origin_post_rejected(self):
+        body = {"target": "site", "rating": 4, "kind": "praise", "text": "salom"}
+        evil = self.client.post("/api/reviews", json=body, headers={"Origin": "https://yomon-sayt.example"})
+        self.assertEqual(evil.status_code, 403)
+        same = self.client.post("/api/reviews", json=body, headers={"Origin": "http://localhost"})
+        self.assertEqual(same.status_code, 201)
+        tunnel = self.client.post(
+            "/api/reviews", json=body, environ_base={"REMOTE_ADDR": "127.0.0.1"},
+            headers={"Origin": "https://abc.trycloudflare.com", "X-Forwarded-Host": "abc.trycloudflare.com", "X-Forwarded-Proto": "https"},
+        )
+        self.assertEqual(tunnel.status_code, 201)
+
+    def test_contact_message(self):
+        body = {"name": "Vali", "contact": "@vali", "topic": "school", "text": "Maktabimizga ulamoqçimiz"}
+        self.assertEqual(self.client.post("/api/contact", json=body).status_code, 201)
+        self.assertIn("Maktab", self.sent[0])
+        self.assertEqual(self.client.post("/api/contact", json={**body, "topic": "x"}).status_code, 400)
+        self.assertEqual(self.client.post("/api/contact", json={**body, "contact": ""}).status_code, 400)
+
+    def test_sender_sees_own_contact_messages(self):
+        mine, other = "my-browser-123", "other-browser-456"
+        body = {"name": "Vali", "contact": "@vali", "topic": "question", "text": "Savolim bor edi"}
+        reply = self.client.post("/api/contact", json={**body, "sid": mine})
+        self.assertEqual(reply.status_code, 201)
+        self.assertEqual(reply.get_json()["message"]["text"], "Savolim bor edi")
+        self.assertIn("Savolim bor edi", self.sent[-1])  # botga ham yetib bordi
+        self.client.post("/api/contact", json={**body, "text": "Begona xabar matni", "sid": other})
+
+        messages = self.client.get(f"/api/contact/mine?sid={mine}").get_json()["messages"]
+        self.assertEqual([m["text"] for m in messages], ["Savolim bor edi"])
+        self.assertEqual(self.client.get(f"/api/contact/mine?sid={other}").get_json()["messages"][0]["text"],
+                         "Begona xabar matni")
+        self.assertEqual(self.client.get("/api/contact/mine?sid=x").status_code, 400)
+
+    def test_pages_have_new_ui(self):
+        for lang in LANGUAGES:
+            with self.subTest(lang=lang):
+                self.assertEqual(self.client.get(f"/{lang}/fikrlar/").status_code, 200)
+                html = self.client.get(f"/{lang}/kitob/04-sikllar/for-sikli/").get_data(as_text=True)
+                for marker in ("data-look-panel", 'data-font-step="1"', 'type="color"', "data-stat-online",
+                               "data-lesson-views", "data-review-form", "data-contact-modal"):
+                    self.assertIn(marker, html)
+
+    def test_telegram_is_skipped_without_token(self):
+        with app.app.app_context():
+            self.assertFalse(self._original_send("salom"))
+
+
+class RenderTests(unittest.TestCase):
+    def test_tabs_runner_and_scratch(self):
+        html, _ = render_markdown(":::tabs\n```python-run\nprint(1)\n```\n```scratch\nevent: start\n  motion: yur\n```\n:::\n")
+        self.assertIn('class="code-tabs"', html)
+        self.assertIn("data-runner", html)
+        self.assertIn('class="sb sb-event"', html)
+        self.assertIn('style="--depth:1"', html)
+
+    def test_cpp_runner(self):
+        full = "```cpp\n#include <iostream>\nint main() { int a; std::cin >> a; std::cout << a; }\n```\n"
+        html, _ = render_markdown(full)
+        self.assertIn("data-cpp-runner", html)
+        self.assertIn("data-stdin", html)  # cin bor — kiritiş maydoni çiqadi
+        self.assertIn("Işga tuşiriş", html)
+        no_input, _ = render_markdown("```cpp\nint main() { return 0; }\n```\n")
+        self.assertIn("data-cpp-runner", no_input)
+        self.assertNotIn("data-stdin", no_input)
+        snippet, _ = render_markdown("```cpp\nint x = 5;\n```\n")  # main() yōq — oddiy kod
+        self.assertNotIn("data-cpp-runner", snippet)
+        self.assertIn('class="language-cpp"', snippet)
+        # Python runner ōzgarmagan: data-runner (C++ dan alohida atribut)
+        py, _ = render_markdown("```python-run\nprint(1)\n```\n")
+        self.assertIn("data-runner>", py)
+        self.assertNotIn("data-cpp-runner", py)
+
+    def test_mobile_and_pwa(self):
+        client = app.app.test_client()
+        html = client.get("/uz/kitob/03-shartlar/taqqoslash/").get_data(as_text=True)
+        self.assertIn('content="width=device-width, initial-scale=1.0, viewport-fit=cover"', html)
+        self.assertIn('rel="manifest" href="/manifest.json"', html)
+        self.assertIn("apple-touch-icon", html)
+        self.assertIn('class="bottom-nav"', html)  # telefonda pastki navigatsiya
+        self.assertIn("data-toc-toggle", html)  # “Uşbu sahifada” tugmasi
+        self.assertIn('id="page-toc"', html)
+        self.assertIn("data-search-toggle", html)
+        self.assertIn("data-actions-toggle", html)
+        self.assertIn("css/mobile.css", html)
+        manifest = client.get("/manifest.json")
+        self.assertEqual(manifest.status_code, 200)
+        self.assertEqual(manifest.mimetype, "application/manifest+json")
+        data = json.loads(manifest.get_data(as_text=True))
+        self.assertEqual(data["short_name"], "Yoş dasturçi")
+        self.assertEqual(data["display"], "standalone")
+        self.assertTrue({"192x192", "512x512"} <= {icon["sizes"] for icon in data["icons"]})
+        self.assertTrue(any(icon.get("purpose") == "maskable" for icon in data["icons"]))
+        for icon in data["icons"]:
+            self.assertEqual(client.get(icon["src"]).status_code, 200, icon["src"])
+        worker = client.get("/service-worker.js")
+        self.assertEqual(worker.status_code, 200)
+        self.assertIn("javascript", worker.mimetype)
+        self.assertEqual(worker.headers.get("Cache-Control"), "no-cache")
+        self.assertEqual(client.get("/static/offline.html").status_code, 200)
+        self.assertEqual(client.get("/favicon.ico").status_code, 200)
+
+    def test_quiz_question_is_one_text_block(self):
+        html, _ = render_markdown(":::quiz\n? `print(1)` nima qiladi?\n- a\n+ b\n:::\n")
+        self.assertIn('<span class="quiz-q-text"><code>print(1)</code> nima qiladi?</span>', html)
+
+    def test_js_runner(self):
+        html, _ = render_markdown('```javascript\nconst x = Number(prompt("Son?"));\nconsole.log(x * 2);\n```\n')
+        self.assertIn("data-js-runner", html)
+        self.assertIn("data-stdin", html)  # prompt bor — kiritiş maydoni çiqadi
+        self.assertIn("Kiritiş (prompt uçun)", html)
+        plain, _ = render_markdown("```js\nconsole.log(1);\n```\n")
+        self.assertIn("data-js-runner", plain)
+        self.assertNotIn("data-stdin", plain)
+        dom, _ = render_markdown('```javascript\ntugma.addEventListener("click", f);\ndocument.title = "x";\n```\n')
+        self.assertNotIn("data-js-runner", dom)  # sahifa elementlariga tayanadigan parça
+        data, _ = render_markdown('```javascript\n{"ism": "Aziza", "sinf": 9}\n```\n')
+        self.assertNotIn("data-js-runner", data)  # JSON namunasi — dastur emas
+        tabs, _ = render_markdown(":::tabs\n```python-run\nprint(1)\n```\n```javascript\nconsole.log(1);\n```\n:::\n")
+        self.assertIn("data-runner>", tabs)
+        self.assertIn("data-js-runner", tabs)
+
+    def test_scratch_runner(self):
+        html, _ = render_markdown("```scratch\nevent: ▶ bosilganda\n  looks: `Salom` de\n```\n")
+        self.assertIn("data-scratch-run", html)
+        self.assertIn("data-stage-wrap", html)
+        self.assertIn('data-src="`Salom` de"', html)
+        self.assertIn('data-depth="1"', html)
+        ru, _ = render_markdown("```scratch\nevent: ▶ нажат\n```\n", lang="ru")
+        self.assertIn("Запустить", ru)
+
+    def test_runner_script_on_pages(self):
+        for path in ("/uz/kitob/02-ozgaruvchilar/kiritish-va-amallar/", "/uz/sinflar/3/"):
+            html = app.app.test_client().get(path).get_data(as_text=True)
+            self.assertIn("js/code-runner.js", html)
+
+    def test_render_language(self):
+        html, _ = render_markdown("```python-run\nprint(1)\n```\n:::quiz\n? Q\n- a\n+ b\n:::\n", lang="ru")
+        self.assertIn("Запустить", html)
+        self.assertIn("Проверьте себя", html)
+
+    def test_quiz(self):
+        html, _ = render_markdown(":::quiz\n? Savol `x`\n- a\n+ b\n> izoh\n:::\n")
+        self.assertIn('data-answer="1"', html)
+        self.assertIn("<code>x</code>", html)
+
+    def test_code_is_escaped(self):
+        html, _ = render_markdown("```python-run\nprint('<script>')\n```\n")
+        self.assertNotIn("<script>", html)
+
+    def test_headings_numbered_once(self):
+        html, toc = render_markdown("## Bir\n### Içki\n## Ikki\n", number="3.2")
+        self.assertEqual(html.count('class="anchor"'), 3)
+        self.assertEqual([item["number"] for item in toc], ["3.2.1", "3.2.2"])
+
+    def test_mermaid(self):
+        html, _ = render_markdown('```mermaid\nflowchart TD\n    A["x < y"] --> B\n```\n')
+        self.assertIn('<pre class="mermaid">', html)
+        self.assertIn("x &lt; y", html)  # ekranlangan, Mermaid textContent ōqiydi
+        self.assertNotIn("```", html)
+
+    def test_plain_text(self):
+        self.assertEqual(plain_text("## Sarlavha\n::: widget x\n**qalin** `kod`"), "Sarlavha qalin kod")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,213 @@
+/* ==========================================================================
+   Til tanlagich, sinflar bo‘limi va qo‘shimcha o‘yinlar
+   ========================================================================== */
+.game-color-teal   { --g: #0d9488; --g-soft: #e2f7f4; }
+.game-color-indigo { --g: #4f46e5; --g-soft: #eceafe; }
+html[data-theme="dark"] .game-color-teal   { --g-soft: #173a37; }
+html[data-theme="dark"] .game-color-indigo { --g-soft: #2b2850; }
+
+/* ---------- til tanlagich ---------- */
+.lang-switch { display: flex; padding: 3px; gap: 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.lang-switch a { min-width: 34px; padding: 5px 7px; border-radius: 7px; color: var(--muted); font-size: 12px; font-weight: 800; text-align: center; text-decoration: none !important; transition: background .15s ease, color .15s ease; }
+.lang-switch a:hover { color: var(--text); }
+.lang-switch a.active { color: #fff; background: var(--accent); box-shadow: 0 3px 8px rgba(var(--accent-rgb), .3); }
+html[data-theme="dark"] .lang-switch a.active { color: #12141f; }
+.translation-notice { margin: 14px 0 0 !important; }
+
+/* ---------- pastki qism: sinflar ---------- */
+.footer-grades { margin-bottom: 10px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.footer-grades span { margin-right: 4px; font-weight: 700; }
+.footer-grades a { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-weight: 700; text-decoration: none !important; transition: all .15s ease; }
+.footer-grades a:hover { color: #fff; background: var(--accent); border-color: var(--accent); transform: translateY(-2px); }
+
+/* ---------- yon panel: sinflar ---------- */
+.grade-chips { display: flex !important; flex-wrap: wrap; gap: 5px; padding: 6px 0 6px 12px !important; }
+.grade-chip { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 9px; color: var(--muted); font-weight: 700; font-size: 13px; text-decoration: none !important; }
+.grade-chip:hover, .grade-chip.active { color: #fff; background: var(--accent); border-color: var(--accent); }
+
+/* ---------- sinflar kartalari ---------- */
+.grade-level { margin-top: 22px; }
+.grade-level-title { margin: 0 0 10px; color: var(--muted); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.grade-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.grade-card { --gc: #22c55e; position: relative; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); text-decoration: none !important; box-shadow: var(--shadow); transition: transform .2s ease, border-color .2s ease; }
+.grade-card::after { position: absolute; right: -30px; bottom: -30px; width: 90px; height: 90px; content: ""; border-radius: 50%; background: var(--gc); opacity: .1; transition: transform .35s ease; }
+.grade-card:hover { transform: translateY(-5px); border-color: var(--gc); }
+.grade-card:hover::after { transform: scale(1.8); }
+.grade-card:hover .grade-icon { animation: jump .6s ease; }
+.grade-primary { --gc: #f59e0b; } .grade-middle { --gc: #4f46e5; } .grade-high { --gc: #db2777; }
+.grade-badge { position: absolute; top: 12px; right: 14px; color: var(--gc); font: 900 30px var(--font-head); opacity: .9; }
+.grade-icon { font-size: 30px; }
+.grade-label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.grade-card strong { font: 800 15px var(--font-head); line-height: 1.3; }
+.grade-card small { color: var(--muted); font-size: 12px; }
+.grades-hero { margin-bottom: 10px; }
+.grades-hero h1 { margin: 6px 0; font-size: clamp(28px, 4vw, 40px); }
+.grade-path { margin: 18px 0 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+.grade-step { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: var(--surface); border: 2px solid var(--gc); font-size: 20px; animation: pop .4s ease calc(var(--i) * 70ms) both; }
+
+/* ---------- bitta sinf sahifasi ---------- */
+.grade-hero { position: relative; margin-bottom: 22px; padding: 24px; display: flex; align-items: center; gap: 20px; overflow: hidden; border-radius: 20px; color: #fff; background: linear-gradient(120deg, var(--gc), color-mix(in srgb, var(--gc) 55%, #14b8a6)); }
+.grade-hero h1 { margin: 4px 0; font-size: clamp(24px, 3.5vw, 34px); }
+.grade-hero .eyebrow { color: rgba(255, 255, 255, .85); }
+.grade-hero-badge { width: 76px; height: 76px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 22px; background: rgba(255, 255, 255, .2); font: 900 40px var(--font-head); }
+.grade-hero-icon { margin-left: auto; font-size: 64px; animation: bob 4s ease-in-out infinite; }
+.grade-tools { margin: 4px 0 0; color: rgba(255, 255, 255, .9); font-size: 14px; }
+.grade-topics ul { margin: 0 0 10px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.grade-topics li { padding: 11px 14px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font-weight: 600; }
+.grade-topics li span { width: 26px; height: 26px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 8px; color: var(--accent); background: var(--accent-soft); font-size: 12px; font-weight: 800; }
+.grade-games { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; margin-bottom: 10px; }
+.grade-mini-title { margin-top: 20px; }
+.grade-mini { display: flex; flex-wrap: wrap; gap: 4px; }
+.grade-mini a { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; font-weight: 700; text-decoration: none; }
+.grade-mini a.active, .grade-mini a:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
+
+/* ---------- o‘yinlar markazi guruhlari ---------- */
+.games-group-title { margin: 34px 0 6px; font-size: 24px; }
+.games-group { margin-top: 18px; }
+.games-chapter { margin: 0 0 10px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
+.games-group .game-grid, .game-grid { margin-top: 0; }
+.game-card h3 { margin: 0; font: 800 19px var(--font-head); }
+.game-kicker { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---------- Kodni yig‘ ---------- */
+.parsons-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.parsons-list { margin: 0; padding: 10px; list-style: none; display: grid; gap: 6px; border-radius: 12px; background: var(--code-bg); }
+.parsons-line { margin-left: calc(var(--indent) * 32px); padding: 6px 6px 6px 12px; display: flex; align-items: center; gap: 8px; border: 1.5px solid rgba(255, 255, 255, .1); border-radius: 9px; background: #262a42; transition: margin-left .25s ease, border-color .2s ease; }
+.parsons-line code { flex: 1; color: var(--code-text); font: 13.5px var(--font-mono); white-space: pre; overflow-x: auto; }
+.parsons-line.moved { animation: pop .25s ease; }
+.parsons-line.right { border-color: #46c06f; }
+.parsons-line.wrong { border-color: #ff6b81; animation: shake-x .35s ease; }
+.parsons-buttons { display: flex; gap: 3px; }
+.parsons-buttons button { width: 28px; height: 28px; border: 0; border-radius: 7px; color: #cfd3ea; background: rgba(255, 255, 255, .08); cursor: pointer; font-weight: 800; }
+.parsons-buttons button:hover:not(:disabled) { background: var(--accent); color: #fff; }
+.parsons-buttons button:disabled { opacity: .3; cursor: default; }
+.parsons-side strong { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.parsons-output { margin: 6px 0 10px; padding: 12px 14px; border-radius: 10px; background: #0c0e17; color: #b8f5c9; font: 13.5px/1.6 var(--font-mono); white-space: pre-wrap; }
+
+/* ---------- Xotira kartalari ---------- */
+.memory-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; perspective: 900px; }
+.memory-card { height: 96px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.memory-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3, 1.3, .5, 1); }
+.memory-card.flipped .memory-inner { transform: rotateY(180deg); }
+.memory-front, .memory-back { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; border-radius: 14px; backface-visibility: hidden; }
+.memory-front { color: #fff; background: linear-gradient(135deg, var(--accent), #14b8a6); font: 900 32px var(--font-head); box-shadow: 0 6px 14px rgba(var(--accent-rgb), .25); }
+.memory-card:hover:not(.flipped) .memory-front { filter: brightness(1.08); }
+.memory-back { transform: rotateY(180deg); border: 2px solid var(--border); background: var(--surface); }
+.memory-back code { font: 700 14px var(--font-mono); text-align: center; word-break: break-word; }
+.kind-b .memory-back code { color: var(--accent); font-family: var(--font); }
+.memory-card.matched .memory-back { border-color: var(--green); background: rgba(22, 163, 106, .1); animation: pop .35s ease; }
+.memory-card.nope .memory-back { border-color: var(--red); animation: shake-x .35s ease; }
+
+/* ---------- Shart darvozasi ---------- */
+.gate-cond { margin-bottom: 10px; text-align: center; }
+.gate-cond code { display: inline-block; padding: 10px 18px; border-radius: 12px; background: var(--code-bg); color: #ffd45c; font: 700 18px var(--font-mono); }
+.gate-arena { position: relative; height: 190px; overflow: hidden; border-radius: 14px; background: linear-gradient(#e9f0ff, #f8fbff); display: grid; place-items: center; }
+html[data-theme="dark"] .gate-arena { background: linear-gradient(#1d2440, #20263a); }
+.gate-door { position: absolute; inset: 20px 30%; display: flex; }
+.gate-door span { flex: 1; border: 3px solid #8a90a8; background: repeating-linear-gradient(90deg, rgba(138, 144, 168, .25) 0 8px, transparent 8px 16px); transition: transform .5s ease, border-color .3s ease; }
+.gate-door .gate-left { border-radius: 10px 0 0 10px; transform-origin: left; }
+.gate-door .gate-right { border-radius: 0 10px 10px 0; transform-origin: right; }
+.gate-door.open span { border-color: var(--green); }
+.gate-door.open .gate-left { transform: perspective(400px) rotateY(70deg); }
+.gate-door.open .gate-right { transform: perspective(400px) rotateY(-70deg); }
+.gate-door.closed span { border-color: var(--red); background: repeating-linear-gradient(45deg, rgba(220, 60, 90, .2) 0 8px, transparent 8px 16px); }
+.gate-value { position: relative; z-index: 2; padding: 12px 22px; border-radius: 14px; background: var(--surface); box-shadow: 0 10px 24px rgba(0, 0, 0, .12); font: 800 26px var(--font-mono); }
+.gate-value:empty { display: none; }
+.slide-in { animation: slide-in .4s cubic-bezier(.3, 1.3, .5, 1); }
+.gate-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(0, 0, 0, .06); }
+.gate-timer span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444); }
+.gate-timer.run span { animation: timer 6s linear forwards; }
+.gate-choices { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gate-choices .button { min-height: 52px; color: #fff; font: 800 18px var(--font-mono); }
+.gate-true { background: var(--green); } .gate-false { background: var(--red); }
+
+/* ---------- Sikl ustasi ---------- */
+.range-target, .range-result { margin: 10px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.range-target strong { margin-right: 6px; }
+.range-cell.bad { border-color: var(--red); color: var(--red); }
+.range-controls { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.range-controls label { display: flex; align-items: center; gap: 5px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.range-controls code { margin-right: 4px; color: var(--accent); font-weight: 700; }
+.range-controls input { width: 60px; height: 34px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--surface); text-align: center; font: 700 15px var(--font-mono); }
+.range-controls button { width: 30px; height: 30px; border: 0; border-radius: 8px; color: var(--accent); background: var(--accent-soft); cursor: pointer; font-weight: 800; }
+
+/* ---------- Indeks ovchisi ---------- */
+.index-question { margin: 10px 0; text-align: center; }
+.index-question code { display: inline-block; padding: 10px 18px; border-radius: 12px; background: var(--code-bg); color: #ffd45c; font: 700 20px var(--font-mono); }
+.index-cells { justify-content: center; }
+.index-cell { border: 0; background: transparent; cursor: pointer; }
+.index-cell:hover .val { transform: translateY(-4px); }
+.index-cell .val { transition: transform .15s ease; }
+.index-cell.wrong-pick .val { border-color: var(--red); background: rgba(220, 60, 90, .08); }
+.index-cell.picked .val { border-color: var(--green); background: rgba(22, 163, 106, .15); transform: translateY(-8px); }
+.index-error { display: block; margin: 8px auto 0; }
+
+/* ---------- Funksiyani top ---------- */
+.funcs-machine { display: grid; place-items: center; margin-bottom: 12px; }
+.funcs-box { position: relative; min-width: 260px; padding: 34px 20px 14px; border-radius: 18px; background: linear-gradient(145deg, var(--accent), #14b8a6); color: #fff; text-align: center; box-shadow: 0 12px 26px rgba(var(--accent-rgb), .3); }
+.funcs-box code { font: 700 15px var(--font-mono); }
+.funcs-box .gear { top: 4px; font-size: 22px; }
+.funcs-box .g1 { left: 14px; } .funcs-box .g2 { right: 14px; }
+.funcs-machine.working .g1 { animation: spin 1s linear infinite; }
+.funcs-machine.working .g2 { animation: spin .8s linear infinite reverse; }
+.funcs-table { margin: 0 auto 14px; max-width: 360px; display: grid; gap: 6px; }
+.funcs-row { padding: 8px 12px; display: grid; grid-template-columns: 1fr auto 1fr 24px; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); font: 14px var(--font-mono); animation: type-in .3s ease calc(var(--i) * 120ms) both; }
+.funcs-out { color: var(--accent); font-weight: 700; }
+.funcs-mark { color: var(--green); font-weight: 900; animation: pop .3s ease; }
+.funcs-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.funcs-options pre { text-align: left !important; }
+
+/* ---------- Krossvord ---------- */
+.cross-layout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; }
+.cross-grid { display: grid; grid-template-columns: repeat(var(--cols), 34px); gap: 2px; width: fit-content; max-width: 100%; overflow-x: auto; }
+.cross-cell { position: relative; width: 34px; height: 34px; border-radius: 5px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); transition: background .2s ease, box-shadow .2s ease; }
+.cross-cell.empty { background: transparent; box-shadow: none; }
+.cross-cell input { width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); text-align: center; text-transform: uppercase; font: 800 17px var(--font-head); caret-color: var(--accent); }
+.cross-cell:focus-within { box-shadow: inset 0 0 0 2.5px var(--accent); }
+.cross-cell.hl { background: var(--accent-soft); }
+.cross-cell.ok { background: rgba(22, 163, 106, .18); box-shadow: inset 0 0 0 1.5px var(--green); animation: pop .3s ease; }
+.cross-cell.hinted input { color: #d97706; }
+.cross-num { position: absolute; top: 1px; left: 3px; color: var(--muted); font-size: 8.5px; font-weight: 700; pointer-events: none; }
+.cross-clues { display: grid; gap: 12px; font-size: 14px; }
+.cross-clues ol { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 4px; }
+.cross-clue { padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.cross-clue:hover, .cross-clue.active { background: var(--accent-soft); }
+.cross-clue.solved { color: var(--green); text-decoration: line-through; }
+
+/* ---------- So‘z qidirish ---------- */
+.ws-layout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; }
+.ws-grid { display: grid; grid-template-columns: repeat(var(--size), 34px); gap: 3px; user-select: none; }
+.ws-cell { width: 34px; height: 34px; border: 0; border-radius: 8px; background: var(--surface-2); color: var(--text); cursor: pointer; font: 800 15px var(--font-mono); transition: transform .12s ease, background .2s ease; }
+.ws-cell:hover { transform: scale(1.1); background: var(--accent-soft); }
+.ws-cell.start { background: var(--accent); color: #fff; }
+.ws-cell.found { color: #fff; animation: pop .35s ease var(--d) both; }
+.ws-cell.c0 { background: #4f46e5; } .ws-cell.c1 { background: #16a36a; } .ws-cell.c2 { background: #e08a0b; }
+.ws-cell.c3 { background: #db2777; } .ws-cell.c4 { background: #0891b2; } .ws-cell.c5 { background: #7c3aed; }
+.ws-cell.nope { animation: shake-x .35s ease; }
+.ws-cell.hint-flash { animation: hint-flash 1.2s ease 2; }
+.ws-words { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.ws-words li { padding: 7px 10px; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.ws-words code { font: 700 14px var(--font-mono); }
+.ws-words small { color: var(--muted); font-size: 12px; }
+.ws-words li.done { border-color: var(--green); background: rgba(22, 163, 106, .08); }
+.ws-words li.done code { text-decoration: line-through; color: var(--green); }
+
+@keyframes slide-in { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes timer { from { width: 100%; } to { width: 0; } }
+@keyframes hint-flash { 0%, 100% { background: var(--surface-2); } 50% { background: #fde68a; transform: scale(1.15); } }
+
+@media (max-width: 860px) {
+  .parsons-layout, .cross-layout, .ws-layout { grid-template-columns: 1fr; }
+  .memory-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .funcs-options { grid-template-columns: 1fr; }
+  .lang-switch a { min-width: 28px; padding: 5px 4px; }
+}
+@media (max-width: 560px) {
+  .memory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ws-grid { grid-template-columns: repeat(var(--size), 27px); }
+  .ws-cell { width: 27px; height: 27px; font-size: 12px; }
+  .cross-grid { grid-template-columns: repeat(var(--cols), 27px); }
+  .cross-cell { width: 27px; height: 27px; }
+  .grade-hero { flex-wrap: wrap; }
+  .grade-hero-icon { display: none; }
+}

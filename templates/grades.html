@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ t('grades_title') }} — {{ tr(book.title) }}{% endblock %}
+{% block content %}
+<section class="grades-hero">
+  <span class="eyebrow">{{ t('grades_eyebrow') }}</span>
+  <h1>{{ t('grades_title') }}</h1>
+  <p class="lead">{{ t('grades_page_intro') }}</p>
+  <div class="grade-path" aria-hidden="true">
+    {% for grade in grades %}<span class="grade-step grade-{{ grade.level }}" style="--i: {{ loop.index0 }}">{{ grade.icon }}</span>{% endfor %}
+  </div>
+</section>
+{% include "partials/grade_grid.html" %}
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{% if lesson.number %}{{ lesson.number }}. {% endif %}{{ tr(lesson.title) }} — {{ tr(book.title) }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+{% endblock %}
+{% block content %}
+<article class="lesson" data-lesson="{{ lesson.key }}">
+  <nav class="breadcrumbs" aria-label="{{ t('breadcrumb') }}">
+    <a href="{{ url_for('book_index') }}">{{ t('nav_book') }}</a><span>›</span>
+    <a href="{{ url_for('chapter_page', chapter_id=lesson.chapter_id) }}">{% if lesson.chapter.number %}{{ lesson.chapter.number }}. {% endif %}{{ tr(lesson.chapter.title) }}</a>
+  </nav>
+  <header class="lesson-header">
+    <h1>{% if lesson.number %}<span class="sec-num">{{ lesson.number }}</span>{% endif %}{{ tr(lesson.title) }}</h1>
+    <div class="lesson-tools">
+      <span class="read-time" data-read-time></span>
+      <span class="lesson-views" title="{{ t('lesson_views') }}">👁 <b data-lesson-views>—</b></span>
+      <button class="btn btn-ghost btn-sm" type="button" data-print>{{ t('print') }}</button>
+    </div>
+  </header>
+  {% if not translated %}<p class="callout callout-note translation-notice" role="note">🌐 {{ t('translation_notice') }}</p>{% endif %}
+
+  <div class="lesson-body">{{ body|safe }}</div>
+
+  {% if game %}
+    <a class="game-banner game-color-{{ game.color }}" href="{{ url_for('game_page', slug=game.slug) }}">
+      <span class="game-card-icon">{{ game.icon }}</span>
+      <span class="game-banner-copy"><span class="eyebrow">{{ t('game_for_topic') }}</span><strong>{{ tr(game.title) }}</strong><small>{{ tr(game.description) }}</small></span>
+      <span class="game-banner-play">{{ t('play') }}</span>
+    </a>
+  {% endif %}
+
+  <div class="complete-row">
+    <button class="btn btn-complete" type="button" data-complete aria-pressed="false">
+      <span class="complete-box" aria-hidden="true">✓</span><span data-complete-label>{{ t('complete') }}</span>
+    </button>
+  </div>
+
+  {% with form_target=lesson.key, list_target=lesson.key, heading=t('review_lesson_title'), show_filter=false %}
+    {% include "partials/feedback.html" %}
+  {% endwith %}
+
+  <nav class="pager" aria-label="{{ t('pager') }}">
+    {% if previous %}
+      <a class="pager-link prev" href="{{ lesson_url(previous) }}"><small>{{ t('prev') }}</small><strong>{% if previous.number %}{{ previous.number }}. {% endif %}{{ tr(previous.title) }}</strong></a>
+    {% else %}<span></span>{% endif %}
+    {% if following %}
+      <a class="pager-link next" href="{{ lesson_url(following) }}"><small>{{ t('next') }}</small><strong>{% if following.number %}{{ following.number }}. {% endif %}{{ tr(following.title) }}</strong></a>
+    {% endif %}
+  </nav>
+</article>
+{% endblock %}
+{% block aside %}
+<aside class="page-toc" id="page-toc" aria-label="{{ t('on_this_page') }}">
+  {% if toc %}
+    <div class="page-toc-title">{{ t('on_this_page') }}</div>
+    <ul>
+      {% for item in toc %}
+        <li><a href="#{{ item.id }}" data-toc-link>{% if item.number %}<span>{{ item.number }}</span>{% endif %}{{ item.title }}</a>
+          {% if item.children %}
+            <ul>{% for child in item.children %}<li><a href="#{{ child.id }}" data-toc-link>{% if child.number %}<span>{{ child.number }}</span>{% endif %}{{ child.title }}</a></li>{% endfor %}</ul>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <a class="toc-top" href="#main">{{ t('to_top') }}</a>
+</aside>
+{% endblock %}
+{% block scripts %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/runner.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/code-runner.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/widgets.js') }}" defer></script>
+  <script type="module">
+    // Mermaid blok-sxemalari: faqat sahifada bōlsa yuklanadi, tungi rejimga moslaşadi
+    const nodes = [...document.querySelectorAll("pre.mermaid")];
+    if (nodes.length) {
+      nodes.forEach((node) => { node.dataset.source = node.textContent; });
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      const draw = async () => {
+        const dark = document.documentElement.dataset.theme === "dark";
+        mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default", securityLevel: "strict", fontFamily: "Inter, system-ui, sans-serif" });
+        nodes.forEach((node) => { node.removeAttribute("data-processed"); node.textContent = node.dataset.source; });
+        try { await mermaid.run({ nodes }); } catch (error) { console.warn("Mermaid:", error); }
+      };
+      await draw();
+      new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    }
+  </script>
+{% endblock %}

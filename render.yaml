@@ -1,0 +1,28 @@
+# Render.com Blueprint: Dashboard → New → Blueprint → şu repozitoriyni tanlang.
+# Batafsil yōriqnoma: DEPLOY.md
+services:
+  - type: web
+    name: yosh-dasturchi
+    runtime: python
+    plan: free                 # bepul. Ma’lumotlar doimiy saqlanişi uçun: starter + pastdagi disk (DEPLOY.md, 4-bōlim)
+    region: frankfurt          # Ōzbekistonga eng yaqin hudud
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn.conf.py app:app
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: TRUST_PROXY       # Render proksisi ortida haqiqiy foydalanuvçi IP’sini oliş
+        value: "1"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false            # qiymatni Render panelida kiritasiz (GitHub’ga çiqmaydi)
+      - key: TELEGRAM_ADMIN_ID
+        sync: false
+      # Disk ulansa (pullik reja), baza şu yerda saqlanadi va qayta işga tuşganda ōçmaydi:
+      # - key: YD_DATABASE
+      #   value: /var/data/site.db
+    # disk:
+    #   name: yd-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

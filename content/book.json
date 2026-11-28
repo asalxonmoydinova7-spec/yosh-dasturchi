@@ -1,0 +1,165 @@
+{
+  "title": {"uz": "Yoş dasturçi", "ru": "Юный программист", "en": "Young Coder"},
+  "subtitle": {
+    "uz": "Maktab ōquvçilari uçun dasturlaş bōyiça interaktiv elektron ōquv qōllanma",
+    "ru": "Интерактивное электронное учебное пособие по программированию для школьников",
+    "en": "An interactive electronic textbook on programming for school students"
+  },
+  "chapters": [
+    {
+      "id": "00-kirish", "number": null, "icon": "📖",
+      "title": {"uz": "Kiriş", "ru": "Введение", "en": "Introduction"},
+      "description": {
+        "uz": "Qōllanma kim uçun yozilgan, undan qanday foydalaniş va dasturlaşni qanday ōrganiş kerakligi haqida.",
+        "ru": "Для кого написано пособие, как им пользоваться и как правильно учиться программированию.",
+        "en": "Who this book is for, how to use it, and how to learn programming effectively."
+      },
+      "lessons": [
+        {"slug": "qollanma-haqida", "title": {"uz": "Qōllanma haqida", "ru": "О пособии", "en": "About this book"}},
+        {"slug": "qanday-organamiz", "title": {"uz": "Qanday ōrganamiz?", "ru": "Как мы учимся?", "en": "How do we learn?"}}
+      ]
+    },
+    {
+      "id": "01-algoritmlar", "number": 1, "icon": "🧭",
+      "title": {"uz": "Algoritmlar va birinçi dastur", "ru": "Алгоритмы и первая программа", "en": "Algorithms and your first program"},
+      "description": {
+        "uz": "Kompyuter qanday “ōylaydi”? Algoritm, blok-sxema va Python’dagi birinçi print() dasturi.",
+        "ru": "Как «думает» компьютер? Алгоритм, блок-схема и первая программа print() на Python.",
+        "en": "How does a computer “think”? Algorithms, flowcharts, and your first print() program in Python."
+      },
+      "lessons": [
+        {"slug": "algoritm-nima", "game": "robot", "title": {"uz": "Algoritm nima?", "ru": "Что такое алгоритм?", "en": "What is an algorithm?"}},
+        {"slug": "blok-sxemalar", "game": "parsons", "title": {"uz": "Blok-sxemalar", "ru": "Блок-схемы", "en": "Flowcharts"}},
+        {"slug": "birinchi-dastur", "game": "bug", "title": {"uz": "Birinçi dastur: print()", "ru": "Первая программа: print()", "en": "First program: print()"}}
+      ]
+    },
+    {
+      "id": "02-ozgaruvchilar", "number": 2, "icon": "📦",
+      "title": {"uz": "Ōzgaruvçilar va ma’lumot turlari", "ru": "Переменные и типы данных", "en": "Variables and data types"},
+      "description": {
+        "uz": "Ma’lumotni xotirada saqlaş, uning turlari, foydalanuvçidan ma’lumot oliş va hisoblaş.",
+        "ru": "Хранение данных в памяти, типы данных, ввод от пользователя и вычисления.",
+        "en": "Storing data in memory, data types, getting user input, and doing calculations."
+      },
+      "lessons": [
+        {"slug": "ozgaruvchilar", "game": "memory", "title": {"uz": "Ōzgaruvçilar", "ru": "Переменные", "en": "Variables"}},
+        {"slug": "malumot-turlari", "game": "types", "title": {"uz": "Ma’lumot turlari", "ru": "Типы данных", "en": "Data types"}},
+        {"slug": "kiritish-va-amallar", "game": "trace", "title": {"uz": "Kiritiş va arifmetik amallar", "ru": "Ввод и арифметические операции", "en": "Input and arithmetic"}},
+        {"slug": "string-metodlari", "game": "trace", "title": {"uz": "String metodlari", "ru": "Методы строк", "en": "String methods"}}
+      ]
+    },
+    {
+      "id": "03-shartlar", "number": 3, "icon": "🔀",
+      "title": {"uz": "Şartlar va qarorlar", "ru": "Условия и решения", "en": "Conditions and decisions"},
+      "description": {
+        "uz": "Dastur vaziyatga qarab qaror qabul qiladi: taqqoslaş, mantiqiy amallar va if / elif / else.",
+        "ru": "Программа принимает решения: сравнения, логические операции и if / elif / else.",
+        "en": "Programs make decisions: comparisons, logical operators, and if / elif / else."
+      },
+      "lessons": [
+        {"slug": "taqqoslash", "game": "gates", "title": {"uz": "Taqqoslaş va mantiqiy amallar", "ru": "Сравнения и логические операции", "en": "Comparisons and logic"}},
+        {"slug": "if-else", "game": "gates", "title": {"uz": "if, elif va else", "ru": "if, elif и else", "en": "if, elif, and else"}},
+        {"slug": "murakkab-shartlar", "game": "gates", "title": {"uz": "Murakkab şartlar va match-case", "ru": "Сложные условия и match-case", "en": "Complex conditions and match-case"}}
+      ]
+    },
+    {
+      "id": "04-sikllar", "number": 4, "icon": "🔁",
+      "title": {"uz": "Sikllar", "ru": "Циклы", "en": "Loops"},
+      "description": {
+        "uz": "Bir işni kōp marta takrorlaş: for va while sikllari.",
+        "ru": "Многократное повторение действий: циклы for и while.",
+        "en": "Repeating actions many times: for and while loops."
+      },
+      "lessons": [
+        {"slug": "for-sikli", "game": "range", "title": {"uz": "for sikli", "ru": "Цикл for", "en": "The for loop"}},
+        {"slug": "while-sikli", "game": "robot", "title": {"uz": "while sikli", "ru": "Цикл while", "en": "The while loop"}},
+        {"slug": "ichma-ich-sikllar", "game": "range", "title": {"uz": "Içma-iç sikllar, break va continue", "ru": "Вложенные циклы, break и continue", "en": "Nested loops, break, and continue"}}
+      ]
+    },
+    {
+      "id": "05-royxatlar", "number": 5, "icon": "🗂️",
+      "title": {"uz": "Rōyxatlar", "ru": "Списки", "en": "Lists"},
+      "description": {
+        "uz": "Kōp qiymatni bitta nom ostida saqlaş: indekslar, qōşiş, ōçiriş va saralaş.",
+        "ru": "Много значений под одним именем: индексы, добавление, удаление и сортировка.",
+        "en": "Many values under one name: indexes, adding, removing, and sorting."
+      },
+      "lessons": [
+        {"slug": "royxatlar", "game": "index", "title": {"uz": "Rōyxatlar bilan işlaş", "ru": "Работа со списками", "en": "Working with lists"}},
+        {"slug": "royxat-nima", "game": "index", "title": {"uz": "Rōyxat nima? Içki tuzilişi", "ru": "Что такое список? Как он устроен", "en": "What is a list? How it works inside"}},
+        {"slug": "indekslash", "game": "index", "title": {"uz": "Indekslaş va kesmalar", "ru": "Индексация и срезы", "en": "Indexing and slicing"}}
+      ]
+    },
+    {
+      "id": "06-funksiyalar", "number": 6, "icon": "⚙️",
+      "title": {"uz": "Funksiyalar", "ru": "Функции", "en": "Functions"},
+      "description": {
+        "uz": "Kodni qayta işlatiş: def, parametrlar va argumentlar, standart qiymatlar, return bilan natija qaytariş hamda tayyor math va random kutubxonalari.",
+        "ru": "Повторное использование кода: def, параметры и аргументы, значения по умолчанию, возврат результата через return и готовые библиотеки math и random.",
+        "en": "Reusing code: def, parameters and arguments, default values, returning results with return, and the ready-made math and random libraries."
+      },
+      "lessons": [
+        {"slug": "funksiyalar", "game": "funcs", "title": {"uz": "Funksiyalar", "ru": "Функции", "en": "Functions"}},
+        {"slug": "parametrlar", "game": "funcs", "title": {"uz": "Parametrlar va argumentlar", "ru": "Параметры и аргументы", "en": "Parameters and arguments"}},
+        {"slug": "return", "game": "funcs", "title": {"uz": "Qiymat qaytariş (return)", "ru": "Возврат значения (return)", "en": "Returning a value (return)"}},
+        {"slug": "kutubxonalar", "game": "funcs", "title": {"uz": "Standart kutubxonalar (math, random)", "ru": "Стандартные библиотеки (math, random)", "en": "Standard libraries (math, random)"}}
+      ]
+    },
+    {
+      "id": "07-grafika", "number": 7, "icon": "🐢",
+      "title": {"uz": "Grafika va animatsiya", "ru": "Графика и анимация", "en": "Graphics and animation"},
+      "description": {
+        "uz": "Toşbaqa grafikasi: kōpburçak va aylanalar, ranglar va bōyaş, sikllar bilan spiral naqş va fraktallar, koordinatalar bōyiça animatsiya va klaviatura bilan boşqariş.",
+        "ru": "Черепашья графика: многоугольники и окружности, цвета и заливка, спиральные узоры и фракталы в циклах, анимация по координатам и управление с клавиатуры.",
+        "en": "Turtle graphics: polygons and circles, colours and fills, spiral patterns and fractals with loops, animation by coordinates, and keyboard control."
+      },
+      "lessons": [
+        {"slug": "toshbaqa-grafikasi", "game": "turtle", "title": {"uz": "Toşbaqa grafikasi", "ru": "Черепашья графика", "en": "Turtle graphics"}},
+        {"slug": "shakllar-va-ranglar", "game": "turtle", "title": {"uz": "Geometrik şakllar va ranglar", "ru": "Геометрические фигуры и цвета", "en": "Geometric shapes and colours"}},
+        {"slug": "naqsh-va-fraktallar", "game": "turtle", "title": {"uz": "Sikllar yordamida naqş va fraktallar", "ru": "Узоры и фракталы с помощью циклов", "en": "Patterns and fractals with loops"}},
+        {"slug": "animatsiya", "game": "turtle", "title": {"uz": "Animatsiya va klaviatura boşqaruvi", "ru": "Анимация и управление с клавиатуры", "en": "Animation and keyboard control"}}
+      ]
+    },
+    {
+      "id": "08-loyihalar", "number": 8, "icon": "🏆",
+      "title": {"uz": "Loyihalar", "ru": "Проекты", "en": "Projects"},
+      "description": {
+        "uz": "Ōrganilgan bilimlarni birlaştirib, haqiqiy dasturlar yaratamiz: “Sonni top” ōyini, aqlli kalkulyator, “Toş, qayçi, qoḡoz” va interaktiv viktorina.",
+        "ru": "Объединяем знания и создаём настоящие программы: игру «Угадай число», умный калькулятор, «Камень, ножницы, бумага» и интерактивную викторину.",
+        "en": "We combine everything we learned to build real programs: “Guess the number”, a smart calculator, “Rock, paper, scissors”, and an interactive quiz."
+      },
+      "lessons": [
+        {"slug": "son-topish-oyini", "game": "bug", "title": {"uz": "“Sonni top” ōyini", "ru": "Игра «Угадай число»", "en": "The “Guess the number” game"}},
+        {"slug": "kalkulyator", "game": "bug", "title": {"uz": "Aqlli kalkulyator dasturi", "ru": "Программа «Умный калькулятор»", "en": "A smart calculator program"}},
+        {"slug": "tosh-qaychi-qogoz", "game": "bug", "title": {"uz": "Toş, qayçi, qoḡoz ōyini", "ru": "Игра «Камень, ножницы, бумага»", "en": "The “Rock, paper, scissors” game"}},
+        {"slug": "viktorina", "game": "bug", "title": {"uz": "Interaktiv viktorina (Quiz) ilovasi", "ru": "Интерактивная викторина (Quiz)", "en": "An interactive quiz app"}}
+      ]
+    },
+    {
+      "id": "09-malumotnoma", "number": 9, "icon": "📚",
+      "title": {"uz": "Ma’lumotnoma", "ru": "Справочник", "en": "Reference"},
+      "description": {
+        "uz": "Atamalar luḡati va Scratch → Python taqqoslaş jadvali.",
+        "ru": "Словарь терминов и таблица сравнения Scratch → Python.",
+        "en": "A glossary of terms and a Scratch → Python comparison table."
+      },
+      "lessons": [
+        {"slug": "lugat", "game": "crossword", "title": {"uz": "Atamalar luḡati", "ru": "Словарь терминов", "en": "Glossary"}},
+        {"slug": "scratch-python", "game": "wordsearch", "title": {"uz": "Scratch va Python: taqqoslaş jadvali", "ru": "Scratch и Python: таблица сравнения", "en": "Scratch and Python: comparison table"}}
+      ]
+    },
+    {
+      "id": "10-lugatlar", "number": 10, "icon": "🔑",
+      "title": {"uz": "Luḡatlar va tōplamlar", "ru": "Словари и множества", "en": "Dictionaries and sets"},
+      "description": {
+        "uz": "Ma’lumotni kalit bōyiça saqlaş (dict) va takrorlanmaydigan qiymatlar tōplami (set).",
+        "ru": "Хранение данных по ключу (dict) и наборы неповторяющихся значений (set).",
+        "en": "Storing data by key (dict) and collections of unique values (set)."
+      },
+      "lessons": [
+        {"slug": "lugatlar", "game": "dict", "title": {"uz": "Luḡat (dict) nima?", "ru": "Что такое словарь (dict)?", "en": "What is a dictionary (dict)?"}},
+        {"slug": "toplamlar", "game": "dict", "title": {"uz": "Tōplamlar (set)", "ru": "Множества (set)", "en": "Sets"}}
+      ]
+    }
+  ]
+}

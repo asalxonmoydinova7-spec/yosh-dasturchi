@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}404 — {{ tr(book.title) }}{% endblock %}
+{% block content %}
+<div class="not-found">
+  <div class="not-found-robot" aria-hidden="true">🤖❓</div>
+  <h1>{{ t('nf_title') }}</h1>
+  <p class="lead">{{ t('nf_text') }}</p>
+  <pre class="not-found-code"><code>if page_exists:
+    open_page()
+else:
+    go_home()</code></pre>
+  <a class="btn btn-primary btn-lg" href="{{ url_for('home') }}">{{ t('nf_home') }}</a>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{# Baholaş formasi va şarhlar rōyxati.
+   form_target — şarh nima haqida ("site" yoki dars kaliti)
+   list_target — rōyxatda nimalar kōrsatiladi ("all", "site" yoki dars kaliti)
+   heading     — bōlim sarlavhasi
+   show_filter — rōyxat ustida “Hammasi / Sayt haqida” filtri #}
+<section class="feedback" id="fikrlar" data-feedback data-list-target="{{ list_target }}" aria-labelledby="feedback-title">
+  <h2 id="feedback-title" class="feedback-title">{{ heading }}</h2>
+  <div class="feedback-grid">
+    <form class="feedback-form yd-form" data-review-form novalidate>
+      <input type="hidden" name="target" value="{{ form_target }}">
+      <fieldset class="star-field">
+        <legend>{{ t('your_rating') }} *</legend>
+        <div class="star-input">
+          {% for n in range(5, 0, -1) %}
+            <input type="radio" id="star-{{ n }}" name="rating" value="{{ n }}">
+            <label for="star-{{ n }}" title="{{ t('star_n', n=n) }}"><span class="sr-only">{{ t('star_n', n=n) }}</span>★</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="kind-field">
+        <legend>{{ t('kind_label') }}</legend>
+        <div class="kind-input">
+          {% for kind in review_kinds %}
+            <label><input type="radio" name="kind" value="{{ kind }}" {% if loop.first %}checked{% endif %}><span>{{ t('kind_' ~ kind) }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <label>{{ t('your_name') }}<input name="name" maxlength="60" autocomplete="nickname"></label>
+      <label>{{ t('your_review') }} *<textarea name="text" rows="4" maxlength="2000" required placeholder="{{ t('review_placeholder') }}"></textarea></label>
+      <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{{ t('send') }}</button>
+        <p class="form-status" role="status" data-form-status></p>
+      </div>
+    </form>
+
+    <div class="feedback-side">
+      <div class="rating-summary" data-rating-summary>
+        <div class="rating-big"><b data-rating-avg>—</b><span class="rating-stars" data-rating-stars aria-hidden="true">☆☆☆☆☆</span><small data-rating-count></small></div>
+        <ul class="rating-bars" aria-hidden="true">
+          {% for n in range(5, 0, -1) %}
+            <li><span>{{ n }}★</span><i><em data-rating-bar="{{ n }}"></em></i><small data-rating-num="{{ n }}">0</small></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% if show_filter %}
+        <div class="review-filter" role="group" aria-label="{{ t('reviews_list') }}">
+          <button type="button" class="active" aria-pressed="true" data-review-filter="all">{{ t('filter_all') }}</button>
+          <button type="button" aria-pressed="false" data-review-filter="site">{{ t('filter_site') }}</button>
+        </div>
+      {% endif %}
+      <ol class="review-list" data-review-list aria-live="polite"></ol>
+      <button class="btn btn-ghost btn-sm review-more" type="button" data-review-more hidden>{{ t('load_more') }}</button>
+    </div>
+  </div>
+</section>

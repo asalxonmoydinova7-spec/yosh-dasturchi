@@ -1,0 +1,27 @@
+# Maxfiy sozlamalar (Telegram token va admin ID) — GitHub’ga HEÇ QAÇON çiqmasin
+.env
+.env.*
+!.env.example
+
+# Zaxira nusxalar (içida .env va baza nusxasi bor!)
+.backup-*/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Mahalliy baza (şarhlar, kōrişlar, xabarlar) — serverda ōz bazasi bōladi
+data/*.db
+data/*.db-*
+*.sqlite3
+
+# Jurnal va vaqtinçalik fayllar
+*.log
+*.tmp
+
+# Tizim fayllari
+.DS_Store
+Thumbs.db
+desktop.ini

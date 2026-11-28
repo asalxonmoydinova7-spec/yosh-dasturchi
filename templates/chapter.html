@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% if chapter.number %}{{ chapter.number }}. {% endif %}{{ tr(chapter.title) }} — {{ tr(book.title) }}{% endblock %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="{{ t('breadcrumb') }}"><a href="{{ url_for('book_index') }}">{{ t('nav_book') }}</a><span>›</span><span>{{ tr(chapter.title) }}</span></nav>
+<header class="chapter-hero reveal">
+  <span class="chapter-hero-icon">{{ chapter.icon }}</span>
+  <div>
+    <span class="eyebrow">{% if chapter.number %}{{ t('chapter_n', n=chapter.number) }}{% else %}{{ t('intro') }}{% endif %}</span>
+    <h1>{% if chapter.number %}<span class="sec-num">{{ chapter.number }}</span>{% endif %}{{ tr(chapter.title) }}</h1>
+    <p class="lead">{{ tr(chapter.description) }}</p>
+  </div>
+</header>
+<h2 class="list-title">{{ t('chapter_lessons') }}</h2>
+<div class="lesson-cards">
+  {% for item in chapter.lesson_list %}
+    <a class="lesson-card reveal" href="{{ lesson_url(item) }}" data-lesson-key="{{ item.key }}" style="--i: {{ loop.index0 }}">
+      <span class="lesson-card-num">{{ item.number or loop.index }}</span>
+      <span class="lesson-card-title">{{ tr(item.title) }}</span>
+      {% if item.game %}<span class="lesson-card-tag">{{ games_by_slug[item.game].icon }} {{ tr(games_by_slug[item.game].title) }}</span>{% endif %}
+      <span class="toc-check" aria-hidden="true">✓</span>
+    </a>
+  {% endfor %}
+</div>
+<a class="btn btn-primary btn-lg" href="{{ lesson_url(chapter.lesson_list[0]) }}">{{ t('start_chapter') }}</a>
+{% endblock %}

@@ -1,0 +1,286 @@
+/* ==========================================================================
+   Mobil va planşetlar: moslaşuvçan maket, iOS/Android tuzatişlari, PWA.
+   Bu fayl eng oxirida yuklanadi va qolgan CSS’ni ustidan yozadi.
+   Nuqtalar: ≤1240 — “Uşbu sahifada” ōng drawer; ≤1180 — ixçam yuqori menyu;
+             ≤860 — telefon maketi (pastki navigatsiya, Mundarija drawer).
+   ========================================================================== */
+
+:root {
+  /* iPhone “çuqurça” (notch) va pastki çiziq uçun xavfsiz zonalar (viewport-fit=cover) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --topbar-h: calc(var(--topbar) + var(--safe-top));
+  --bottom-nav-h: 0px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-padding-top: calc(var(--topbar-h) + 16px);
+}
+/* Dinamik balandlik: iOS Safari va Android Chrome manzil qatori yaşirilganda ham tōḡri */
+body { min-height: 100vh; min-height: 100dvh; overflow-x: clip; }
+/* Drawer oçiq bōlganda orqadagi sahifa aylanmaydi */
+html.drawer-open, html.drawer-open body { overflow: hidden; overscroll-behavior: none; }
+a, button, summary, label, [role="tab"], .tab { touch-action: manipulation; }
+img, video, canvas, svg, iframe { max-width: 100%; }
+/* Uzun sōzlar, havolalar va matn içidagi kod (masalan, `print("...")`) tor ekranda qatorga bōlinsin */
+.content, .site-footer, .quiz, .callout { overflow-wrap: break-word; }
+:not(pre) > code { overflow-wrap: anywhere; }
+/* Test savoli va variantlari: matn bitta bōlak bōlib, tor ekranda qatorga ōraladi */
+.quiz-q-text, .quiz-opt > span:last-child { flex: 1 1 auto; min-width: 0; }
+
+/* ---------- yuqori panel: xavfsiz zona ---------- */
+.topbar {
+  height: var(--topbar-h);
+  padding-top: var(--safe-top);
+  padding-left: max(22px, var(--safe-left));
+  padding-right: max(22px, var(--safe-right));
+}
+.top-actions { display: flex; align-items: center; gap: 10px; }
+.search-toggle, .actions-toggle, .bottom-nav, .toc-fab { display: none; }
+.sidebar { top: var(--topbar-h); height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h)); }
+.page-toc { top: var(--topbar-h); max-height: calc(100dvh - var(--topbar-h)); }
+.site-footer {
+  padding-left: max(28px, var(--safe-left));
+  padding-right: max(28px, var(--safe-right));
+  padding-bottom: calc(22px + var(--safe-bottom) + var(--bottom-nav-h));
+}
+.install-btn { font-weight: 700; color: var(--accent); }
+.drawer-backdrop:not([hidden]) {
+  position: fixed;
+  inset: var(--topbar-h) 0 0 0;
+  z-index: 33;
+  background: rgba(10, 12, 25, .45);
+  animation: fade-in .2s ease;
+}
+
+/* ---------- ≤1240: “Uşbu sahifada” — ōngdan çiqadigan panel ---------- */
+@media (max-width: 1240px) {
+  .page-toc {
+    display: block;
+    position: fixed;
+    top: var(--topbar-h);
+    right: 0;
+    bottom: var(--bottom-nav-h);
+    z-index: 36;
+    width: min(320px, 88vw);
+    max-height: none;
+    align-self: stretch; /* main.css’dagi “start” fixed panelni qisqartirib qōymasin */
+    padding: 22px max(18px, var(--safe-right)) calc(22px + var(--safe-bottom)) 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: -20px 0 40px rgba(0, 0, 0, .15);
+    /* Yopiq holatda ekran taşqarisida emas, kesib yaşiriladi — gorizontal skroll yaratmaydi */
+    clip-path: inset(0 0 0 100%);
+    opacity: 0;
+    visibility: hidden;
+    transition: clip-path .25s ease, opacity .2s ease, visibility .25s;
+  }
+  .page-toc.open { clip-path: inset(0 0 0 -60px); opacity: 1; visibility: visible; }
+  .page-toc:focus { outline: 0; }
+  .page-toc a { padding: 10px 0 10px 12px; font-size: 14px; }
+  .toc-fab:not([hidden]) {
+    position: fixed;
+    right: max(16px, var(--safe-right));
+    bottom: calc(16px + max(var(--bottom-nav-h), var(--safe-bottom)));
+    z-index: 34;
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 22px;
+    box-shadow: 0 10px 24px rgba(var(--accent-rgb), .38);
+    cursor: pointer;
+  }
+  .toc-fab[aria-expanded="true"] { background: var(--accent-dark); }
+}
+
+/* ---------- ≤1180: planşet va kiçik noutbuk — ixçam yuqori menyu ---------- */
+@media (max-width: 1180px) {
+  .topbar { gap: 10px; padding-left: max(16px, var(--safe-left)); padding-right: max(16px, var(--safe-right)); }
+  .top-nav a { padding: 8px 10px; }
+  .top-nav a span { display: none; }
+  .search-box { width: auto; flex: 1 1 160px; min-width: 0; }
+  .search-box kbd { display: none; }
+}
+@media (max-width: 980px) and (min-width: 861px) {
+  .brand-text { display: none; }
+}
+
+/* ---------- ≤860: telefon va kiçik planşet ---------- */
+@media (max-width: 860px) {
+  :root {
+    --topbar: 56px;
+    --bottom-nav-h: calc(60px + var(--safe-bottom));
+  }
+  .topbar { gap: 6px; padding-left: max(10px, var(--safe-left)); padding-right: max(10px, var(--safe-right)); }
+  .brand { gap: 8px; min-width: 0; }
+  .brand-mark { width: 34px; height: 34px; }
+  .brand-text { display: inline; font-size: 17px; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Bōlimlar pastki navigatsiyaga kōçadi */
+  .top-nav { display: none; }
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 38;
+    height: var(--bottom-nav-h);
+    padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    backdrop-filter: saturate(1.4) blur(12px);
+  }
+  .bottom-nav a {
+    min-width: 0;
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-decoration: none;
+  }
+  .bottom-nav a > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bottom-nav-icon { padding: 3px 16px; border-radius: 14px; font-size: 20px; line-height: 1.2; transition: background .2s ease; }
+  .bottom-nav a.active { color: var(--accent); }
+  .bottom-nav a.active .bottom-nav-icon { background: var(--accent-soft); }
+
+  /* Qidiriş: 🔍 tugmasi bosilganda yuqori panel ostida tōliq kenglikda oçiladi */
+  .search-toggle, .actions-toggle { display: grid; }
+  .search-toggle { margin-left: auto; }
+  .search-box { display: none; }
+  html.search-open .search-box {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: max(10px, var(--safe-left));
+    right: max(10px, var(--safe-right));
+    z-index: 41;
+    width: auto;
+    height: 50px;
+    margin: 0;
+    display: flex;
+    background: var(--surface);
+    box-shadow: 0 16px 40px rgba(20, 24, 50, .18);
+    animation: fade-in .15s ease;
+  }
+  html.search-open .search-toggle { border-color: var(--accent); color: var(--accent); }
+
+  /* Til, boḡlaniş, sozlamalar va mavzu: ⚙️ tugmasi ostidagi ixçam panel */
+  .top-actions { display: none; }
+  .top-actions.open {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: max(10px, var(--safe-right));
+    z-index: 41;
+    width: min(300px, calc(100vw - 20px));
+    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 16px 40px rgba(20, 24, 50, .18);
+    animation: fade-in .15s ease;
+  }
+  .top-actions .lang-switch { flex: 1 1 100%; display: flex; }
+  .top-actions .lang-switch a { flex: 1; }
+  .top-actions .contact-btn { display: grid; }
+  .look-panel { top: calc(var(--topbar-h) + 6px); }
+
+  /* Mundarija — çapdan çiqadigan panel (pastki navigatsiya ustida tugaydi) */
+  .sidebar {
+    top: var(--topbar-h);
+    bottom: var(--bottom-nav-h);
+    height: auto;
+    padding-bottom: 18px;
+    padding-left: max(20px, var(--safe-left));
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transition: transform .25s ease, visibility .25s;
+  }
+  .sidebar.open { visibility: visible; }
+  .sidebar:focus { outline: 0; }
+
+  .content { padding: 20px max(16px, var(--safe-right)) 36px max(16px, var(--safe-left)); }
+  .toast { bottom: calc(var(--bottom-nav-h) + 16px) !important; }
+}
+
+/* ---------- barmoq bilan boşqariş: tugmalar kamida 44px ---------- */
+@media (max-width: 860px), (pointer: coarse) {
+  .icon-btn { width: 44px; height: 44px; }
+  .btn, .button, .btn-sm { min-height: 44px; }
+  .btn-sm { padding: 0 14px; font-size: 13px; }
+  .tab { min-height: 44px; }
+  .toc-chapter summary { min-height: 44px; align-items: center; }
+  .toc-link { min-height: 44px; align-items: center; }
+  .grade-chip { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+  .lang-switch a { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+  .look-btn { min-height: 44px; min-width: 44px; }
+  .look-swatch { width: 36px; height: 36px; }
+  .link-btn { min-height: 44px; }
+  .footer-grades a { min-width: 40px; min-height: 40px; display: inline-grid; place-items: center; }
+  .quiz-opt { min-height: 48px; }
+  .stage-ask .btn { min-width: 48px; }
+  /* Kod oynalari (Python, C++, JS, Scratch) va ōyinlar tugmalari */
+  .runner .btn, .runner .btn-run, .runner .btn-ghost, .scratch-bar .btn { min-height: 44px; }
+  .runner .btn-ghost { min-width: 44px; }
+  .command-button { min-height: 44px; }
+  .review-filter button { min-height: 44px; padding: 8px 14px; }
+  .chip { min-height: 40px; }
+  /* iOS Safari: 16px dan kiçik maydonga bosilganda ekran kattalaşib ketmasin */
+  input, select, textarea, .runner-code, .runner-stdin, .search-box input { font-size: 16px !important; }
+}
+
+/* ---------- ≤560: Sōz qidiriş katakçalari ekran kengligiga moslaşadi (10–12 ustunli tōr) ---------- */
+@media (max-width: 560px) {
+  .ws-grid { --ws-cell: clamp(24px, calc((100vw - 64px) / var(--size) - 3px), 40px); grid-template-columns: repeat(var(--size), var(--ws-cell)); }
+  .ws-cell { width: var(--ws-cell); height: var(--ws-cell); font-size: calc(var(--ws-cell) * .46); }
+}
+
+.search-page-form input { min-width: 0; }
+@media (max-width: 560px) {
+  .home { padding: 22px max(16px, var(--safe-right)) 40px max(16px, var(--safe-left)); }
+  .feature { padding: 16px; }
+  .feature h3 { overflow-wrap: anywhere; hyphens: auto; }
+}
+@media (max-width: 420px) {
+  .features { grid-template-columns: 1fr; }
+}
+
+/* ---------- juda tor ekranlar (≤359px, masalan iPhone SE 1, kiçik Android) ---------- */
+@media (max-width: 359px) {
+  .brand-text { display: none; }
+  .bottom-nav a { font-size: 10.5px; }
+  .bottom-nav-icon { padding: 3px 10px; }
+}
+
+/* ---------- PWA: ilova sifatida oçilganda (standalone) ---------- */
+@media (display-mode: standalone) {
+  .install-btn { display: none !important; }
+}
+
+@media print {
+  .bottom-nav, .toc-fab, .drawer-backdrop, .search-toggle, .actions-toggle { display: none !important; }
+  .page-toc { display: none !important; }
+}

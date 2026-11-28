@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ tr(game.title) }} — {{ tr(book.title) }}{% endblock %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="{{ t('breadcrumb') }}"><a href="{{ url_for('games_hub') }}">{{ t('nav_games') }}</a><span>›</span><span>{{ tr(game.title) }}</span></nav>
+<header class="game-header game-color-{{ game.color }}">
+  <div class="game-card-icon" aria-hidden="true">{{ game.icon }}</div>
+  <div>
+    <span class="eyebrow">{{ tr(game.topic) }}</span>
+    <h1>{{ tr(game.title) }}</h1>
+    <p class="lead">{{ tr(game.description) }}</p>
+  </div>
+</header>
+<section class="game-shell" data-game="{{ game.slug }}" data-game-levels="{{ game.levels }}" aria-live="polite">
+  <noscript><p class="callout callout-warning">{{ t('noscript') }}</p></noscript>
+</section>
+{% if related %}
+  <div class="game-chapters game-chapters-footer"><span>{{ t('review_topic') }}</span>
+    {% for item in related %}<a href="{{ lesson_url(item) }}">{{ item.number }} {{ tr(item.title) }}</a>{% endfor %}
+  </div>
+{% endif %}
+<h2 class="list-title">{{ t('other_games') }}</h2>
+<nav class="other-games" aria-label="{{ t('other_games') }}">
+  {% for other in games if other.slug != game.slug %}
+    <a class="other-game game-color-{{ other.color }}" href="{{ url_for('game_page', slug=other.slug) }}"><span aria-hidden="true">{{ other.icon }}</span>{{ tr(other.title) }}</a>
+  {% endfor %}
+</nav>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/games-extra.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/games.js') }}" defer></script>
+{% endblock %}
