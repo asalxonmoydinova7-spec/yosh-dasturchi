@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import sys
 import unittest
@@ -187,9 +188,18 @@ class CommunityTests(unittest.TestCase):
         import tempfile
 
         self.tmp = tempfile.TemporaryDirectory()
+        # Standart: vaqtinçalik SQLite. .env’dagi haqiqiy DATABASE_URL testlarda HEÇ QAÇON işlatilmaydi.
+        # PostgreSQL bilan sinaş uçun alohida sinov bazasi: YD_TEST_DATABASE_URL=postgresql://...
+        test_url = os.environ.get("YD_TEST_DATABASE_URL", "")
         app.app.config.update(
-            TESTING=True, DATABASE=str(Path(self.tmp.name) / "test.db"), POST_INTERVAL=0, BOT_TOKEN="", ADMIN_CHAT_ID=""
+            TESTING=True, DATABASE=str(Path(self.tmp.name) / "test.db"), DATABASE_URL=test_url,
+            POST_INTERVAL=0, BOT_TOKEN="", ADMIN_CHAT_ID=""
         )
+        if test_url:
+            with app.app.app_context():
+                db = app.community.get_db()
+                db.execute("TRUNCATE views, presence, reviews, messages RESTART IDENTITY")
+                db.commit()
         self.client = app.app.test_client()
         self.sent = []
         self._original_send = app.community.send_telegram
@@ -318,6 +328,24 @@ class CommunityTests(unittest.TestCase):
         environ = EnvironBuilder(path="/", headers=headers, environ_base={"REMOTE_ADDR": "10.0.0.9"}).get_environ()
         list(local(environ, lambda *args: None))
         self.assertEqual(seen["ip"], "10.0.0.9")
+
+    def test_database_backend_and_rows(self):
+        import db
+
+        row = db.Row((7, "Ali"), ["id", "name"])
+        self.assertEqual((row[0], row["name"], row.keys()), (7, "Ali", ["id", "name"]))
+        self.assertEqual(db.PostgresDatabase._sql("SELECT * FROM t WHERE a = ? AND b = ?"), "SELECT * FROM t WHERE a = %s AND b = %s")
+        self.assertEqual(db._normalize_url("postgres://u:p@h/d"), "postgresql://u:p@h/d")
+        with app.app.app_context():
+            backend = app.community.get_db()
+            self.assertEqual(backend.kind, "postgres" if os.environ.get("YD_TEST_DATABASE_URL") else "sqlite")
+            new_id = backend.insert(
+                "INSERT INTO messages (name, contact, topic, text, lang, created_at, sid) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("Ōqituvçi", "@t", "school", "Salom, qōşiş tekşiruvi", "uz", "2026-01-01T00:00:00+00:00", "abcdefgh1"),
+            )
+            backend.commit()
+            saved = backend.execute("SELECT * FROM messages WHERE id = ?", (new_id,)).fetchone()
+            self.assertEqual((saved["name"], saved["text"]), ("Ōqituvçi", "Salom, qōşiş tekşiruvi"))  # yangi alifbo (UTF-8)
 
     def test_healthz(self):
         response = self.client.get("/healthz")

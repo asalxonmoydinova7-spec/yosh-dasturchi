@@ -4,7 +4,7 @@ services:
   - type: web
     name: yosh-dasturchi
     runtime: python
-    plan: free                 # bepul. Ma’lumotlar doimiy saqlanişi uçun: starter + pastdagi disk (DEPLOY.md, 4-bōlim)
+    plan: free                 # bepul. Ma’lumotlar doimiy saqlanişi uçun DATABASE_URL (Neon) — DEPLOY.md, 4-bōlim
     region: frankfurt          # Ōzbekistonga eng yaqin hudud
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn -c gunicorn.conf.py app:app
@@ -19,7 +19,9 @@ services:
         sync: false            # qiymatni Render panelida kiritasiz (GitHub’ga çiqmaydi)
       - key: TELEGRAM_ADMIN_ID
         sync: false
-      # Disk ulansa (pullik reja), baza şu yerda saqlanadi va qayta işga tuşganda ōçmaydi:
+      - key: DATABASE_URL      # Neon PostgreSQL havolasi — şarhlar, reytinglar, kōrişlar doimiy saqlanadi
+        sync: false
+      # DATABASE_URL ōrniga pullik disk ham mumkin — baza şu yerda saqlanadi:
       # - key: YD_DATABASE
       #   value: /var/data/site.db
     # disk:

@@ -6,7 +6,8 @@ Bu yōriqnoma “Yoş dasturçi” saytini GitHub’ga yuklab, **Render.com** bu
 
 | Fayl | Vazifasi |
 |---|---|
-| `requirements.txt` | Kutubxonalar: Flask, Markdown, python-dotenv va serverda **gunicorn** |
+| `requirements.txt` | Kutubxonalar: Flask, Markdown, python-dotenv, **psycopg** (PostgreSQL) va serverda **gunicorn** |
+| `db.py` | Baza: `DATABASE_URL` bōlsa — PostgreSQL (Neon), bōlmasa — lokal SQLite |
 | `gunicorn.conf.py` | Server sozlamalari: `PORT` platformadan olinadi, 1 jarayon × 8 oqim |
 | `render.yaml` | Render “Blueprint” — xizmat bir bosişda yaratiladi |
 | `Procfile`, `.python-version` | Railway (va boşqa platformalar) uçun |
@@ -16,7 +17,7 @@ Bu yōriqnoma “Yoş dasturçi” saytini GitHub’ga yuklab, **Render.com** bu
 
 Kodda ham tayyorlangan: platforma proksisi ortida haqiqiy foydalanuvçi IP’si va `https` tōḡri aniqlanadi (`TRUST_PROXY=1`), boşqa saytlardan API’ga yuborilgan sōrovlar rad etiladi, baza papkasi avtomatik yaratiladi.
 
-> ⚠️ **Muhim — ma’lumotlar saqlaniş haqida (4-bōlimni albatta ōqing).** Render’ning **bepul** rejasida server diski vaqtinçalik: har yangilanişda va sayt 15 daqiqa “uxlab” qolib, qayta uyḡonganda baza (şarhlar, reytinglar, kōrişlar soni) **boşidan boşlanadi**. Boḡlaniş xabarlari baribir Telegram’ga yetib boradi.
+> ⚠️ **Muhim — ma’lumotlar saqlaniş haqida (4-bōlim).** Render’ning **bepul** rejasida server diski vaqtinçalik. Şarhlar, reytinglar va kōrişlar soni ōçib ketmasligi uçun bepul **Neon PostgreSQL** bazasini ulang — `DATABASE_URL` (1 daqiqalik iş).
 
 ---
 
@@ -100,10 +101,34 @@ Birinçi `push` da brauzer oynasi oçilib, GitHub’ga kiriş sōraladi — ruxs
 
 ## 4. Ma’lumotlar (şarhlar, reytinglar, kōrişlar) saqlanişi
 
-Sayt ma’lumotlarni SQLite fayliga yozadi (`data/site.db`). Bepul rejada:
+Sayt bazani quyidagiça tanlaydi (`db.py`):
 
-- 🟡 **Render Free** — disk vaqtinçalik: yangilaniş, qayta işga tuşiş yoki 15 daqiqalik “uyqu”dan keyin baza tozalanadi. Uyqudan keyin birinçi oçiliş ~1 daqiqa kutadi. Telegram xabarlari yōqolmaydi (ular darhol botga yuboriladi).
-- 🟢 **Doimiy saqlaş (Render, pullik):** xizmatni **Starter** rejasiga ōtkazing va disk ulang:
+- `DATABASE_URL` **bor** → taşqi **PostgreSQL** (masalan, Neon). Ma’lumotlar server qayta işga tuşganda ham saqlanadi.
+- `DATABASE_URL` **yōq** → lokal SQLite fayli `data/site.db` (kompyuterda — avvalgidek).
+
+Render Free’da disk vaqtinçalik, şuning uçun u yerda **albatta `DATABASE_URL` qōying**. Jadvallar birinçi ulanişda avtomatik yaratiladi.
+
+> Ōquvçining natijalari (ōzlaştirilgan darslar, yulduzlar, şrift/rang sozlamalari) serverda emas, foydalanuvçining ōz brauzerida saqlanadi — ular server qayta işga tuşganda ōçmaydi.
+
+### 4.1. Neon’dan bepul `DATABASE_URL` oliş (1 daqiqa)
+
+1. <https://neon.tech> → **Sign up** → **Continue with GitHub**.
+2. Yangi loyiha: **Project name** `yosh-dasturchi`, **Postgres version** — taklif qilingani, **Region** — **AWS US West 2 (Oregon)** (Render xizmatingiz Oregon’da; Frankfurt’da bōlsa — **AWS Europe Central 1 (Frankfurt)**). **Create project**.
+3. Oçilgan **Connect to your database** oynasida:
+   - **Connection pooling** yoqilgan bōlsin (manzilda `-pooler` sōzi bōladi);
+   - pastdagi havolani **Copy** qiling. U şunday kōrinişda: `postgresql://neondb_owner:…@ep-…-pooler.us-west-2.aws.neon.tech/neondb?sslmode=require`
+4. Bu havola — parol. Uni heç kimga yubormang va GitHub’ga qōymang.
+
+### 4.2. Render’ga qōşiş
+
+1. <https://dashboard.render.com> → **yosh-dasturchi** xizmati → çapdagi **Environment**.
+2. **Add Environment Variable**: Key = `DATABASE_URL`, Value = Neon’dan nusxalangan havola.
+3. **Save Changes** → Render saytni qayta işga tuşiradi (1–2 daqiqa).
+4. Tekşiriş: saytda biror darsga şarh qoldiring, keyin Render’da **Manual Deploy → Restart service** qiling — şarh joyida qolişi kerak.
+
+### 4.3. Boşqa variantlar
+
+- 🟢 **Render pullik disk:** xizmatni **Starter** rejasiga ōtkazing va disk ulang:
   1. Render → xizmat → **Disks** → **Add Disk**: Mount Path `/var/data`, hajm 1 GB.
   2. **Environment** → `YD_DATABASE` = `/var/data/site.db` qōşing.
   3. Yoki `render.yaml` dagi `disk:` va `YD_DATABASE` qatorlaridan `#` belgisini olib, `plan: starter` qiling va `git push` qiling.

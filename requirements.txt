@@ -1,5 +1,7 @@
 Flask>=3.0,<4
 Markdown>=3.5,<4
 python-dotenv>=1.0,<2
+# Taşqi doimiy baza (Neon va boşqa PostgreSQL) — faqat DATABASE_URL berilganda işlatiladi
+psycopg[binary,pool]>=3.2,<4
 # Bulutli server (Render, Railway — Linux) uçun WSGI server. Windows’da kerak emas (u yerda: python app.py).
 gunicorn>=22,<24; platform_system != "Windows"

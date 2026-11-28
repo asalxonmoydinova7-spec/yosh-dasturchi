@@ -8,8 +8,8 @@ import os
 # Platforma PORT ōzgaruvçisini ōzi beradi (Render: 10000, Railway: tasodifiy)
 bind = f"0.0.0.0:{os.environ.get('PORT', '10000')}"
 
-# Bitta jarayon + bir neça oqim: SQLite bazasi va spamdan himoya (xotiradagi hisoblagiç)
-# bitta jarayonda tōḡri işlaydi. Kiçik va ōrta sayt uçun yetarli.
+# Bitta jarayon + bir neça oqim: spamdan himoya (xotiradagi hisoblagiç) va SQLite bitta jarayonda
+# tōḡri işlaydi. PostgreSQL (DATABASE_URL) ulanişlari oqimlar orasida pul orqali bōlişiladi.
 workers = int(os.environ.get("WEB_CONCURRENCY", "1"))
 worker_class = "gthread"
 threads = int(os.environ.get("GUNICORN_THREADS", "8"))

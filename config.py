@@ -43,7 +43,11 @@ ADMIN_CHAT_ID = os.environ.get("TELEGRAM_ADMIN_ID") or os.environ.get("ADMIN_CHA
 # Telegram API sōrovi uçun kutiş vaqti (soniya) — internet uzilsa sayt qotmasin
 TELEGRAM_TIMEOUT = 5
 
-# SQLite bazasi: kōrişlar, onlayn foydalanuvçilar, şarhlar va xabarlar
+# Taşqi doimiy baza (masalan, Neon PostgreSQL): postgresql://foydalanuvçi:parol@host/baza?sslmode=require
+# Bulutli serverda şu bōlsa, ma’lumotlar server qayta işga tuşganda ham saqlanadi.
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+# DATABASE_URL bōlmasa — lokal SQLite bazasi: kōrişlar, onlayn foydalanuvçilar, şarhlar va xabarlar
 DATABASE = os.environ.get("YD_DATABASE", str(ROOT / "data" / "site.db"))
 
 # Foydalanuvçi oxirgi “yurak urişi”dan keyin neça soniya onlayn hisoblanadi

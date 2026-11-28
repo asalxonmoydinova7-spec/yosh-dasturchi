@@ -1,23 +1,23 @@
 """Jamiyat funksiyalari: kōrişlar, onlayn foydalanuvçilar, şarhlar, boḡlaniş va Telegram bot.
 
-Barça ma’lumotlar SQLite bazasida saqlanadi (config.DATABASE).
+Ma’lumotlar bazada saqlanadi (db.py): DATABASE_URL bōlsa PostgreSQL (masalan, Neon),
+aks holda lokal SQLite fayli (config.DATABASE).
 API manzillari til prefiksisiz: /api/...
 """
 
 import html
 import json
 import re
-import sqlite3
 import threading
 import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
-from pathlib import Path
 
 from flask import Blueprint, current_app, g, jsonify, request, url_for
 
 import config
+import db as database
 from i18n import DEFAULT_LANGUAGE, LANGUAGES, pick
 
 bp = Blueprint("community", __name__)
@@ -43,67 +43,20 @@ JS_KEYS = (
     *(f"topic_{topic}" for topic in TOPICS),
 )
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS views (
-    lesson_key TEXT PRIMARY KEY,
-    count INTEGER NOT NULL DEFAULT 0
-);
-CREATE TABLE IF NOT EXISTS presence (
-    sid TEXT PRIMARY KEY,
-    last_seen REAL NOT NULL
-);
-CREATE TABLE IF NOT EXISTS reviews (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    target TEXT NOT NULL,
-    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
-    kind TEXT NOT NULL,
-    name TEXT NOT NULL DEFAULT '',
-    text TEXT NOT NULL,
-    lang TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    hidden INTEGER NOT NULL DEFAULT 0
-);
-CREATE INDEX IF NOT EXISTS reviews_target ON reviews (target, id);
-CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    contact TEXT NOT NULL,
-    topic TEXT NOT NULL,
-    text TEXT NOT NULL,
-    lang TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    sid TEXT NOT NULL DEFAULT ''
-);
-"""
-
-
-def migrate(db):
-    """Eski bazaga yangi ustunlarni qōşadi (ma’lumotlar ōçmaydi)."""
-    columns = {row[1] for row in db.execute("PRAGMA table_info(messages)")}
-    if "sid" not in columns:
-        db.execute("ALTER TABLE messages ADD COLUMN sid TEXT NOT NULL DEFAULT ''")
-    db.execute("CREATE INDEX IF NOT EXISTS messages_sid ON messages (sid, id)")
-    db.commit()
-
 _last_post = {}
 _post_lock = threading.Lock()
 
 
 # ---------------------------------------------------------------- baza
 def get_db():
+    """Sōrov davomida bitta ulaniş: DATABASE_URL bōlsa PostgreSQL, aks holda SQLite (db.py)."""
     if "db" not in g:
-        path = Path(current_app.config["DATABASE"])
-        path.parent.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(path, timeout=10)
-        db.row_factory = sqlite3.Row
-        db.executescript(SCHEMA)
-        migrate(db)
-        g.db = db
+        g.db = database.connect(current_app.config.get("DATABASE_URL"), current_app.config["DATABASE"])
     return g.db
 
 
-@bp.teardown_app_request
-def close_db(_error):
+def close_db(_error=None):
+    """Ulanişni yopadi (PostgreSQL’da — pulga qaytaradi). init_app’da teardown_appcontext sifatida ulanadi."""
     db = g.pop("db", None)
     if db is not None:
         db.close()
@@ -277,7 +230,7 @@ def add_view():
         return error("bad_lesson", 404)
     db = get_db()
     db.execute(
-        "INSERT INTO views (lesson_key, count) VALUES (?, 1) ON CONFLICT(lesson_key) DO UPDATE SET count = count + 1",
+        "INSERT INTO views (lesson_key, count) VALUES (?, 1) ON CONFLICT(lesson_key) DO UPDATE SET count = views.count + 1",
         (key,),
     )
     db.commit()
@@ -325,7 +278,7 @@ def list_reviews():
         {
             "ok": True,
             "count": summary[0],
-            "average": round(summary[1], 2) if summary[1] is not None else None,
+            "average": round(float(summary[1]), 2) if summary[1] is not None else None,
             "distribution": distribution,
             "reviews": [review_dict(row, lang) for row in rows],
         }
@@ -361,12 +314,12 @@ def add_review():
         return error("too_fast", 429)
 
     db = get_db()
-    cursor = db.execute(
+    review_id = db.insert(
         "INSERT INTO reviews (target, rating, kind, name, text, lang, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         (target, rating, kind, name, text, lang, now_iso()),
     )
     db.commit()
-    row = db.execute("SELECT * FROM reviews WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    row = db.execute("SELECT * FROM reviews WHERE id = ?", (review_id,)).fetchone()
     review = review_dict(row, lang)
 
     where = f"📖 {esc(review['target_title'])}" if review["target_title"] else "🌐 Sayt haqida"
@@ -408,12 +361,12 @@ def contact():
         return error("too_fast", 429)
 
     db = get_db()
-    cursor = db.execute(
+    message_id = db.insert(
         "INSERT INTO messages (name, contact, topic, text, lang, created_at, sid) VALUES (?, ?, ?, ?, ?, ?, ?)",
         (name, contact_info, topic, text, lang, now_iso(), sid),
     )
     db.commit()
-    row = db.execute("SELECT * FROM messages WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    row = db.execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
     send_telegram(
         "✉️ <b>Yangi xabar (Boḡlaniş)</b>\n"
         f"Mavzu: {esc(TOPIC_LABELS[topic])}\n"
@@ -450,9 +403,12 @@ def my_messages():
 
 def init_app(app, lessons_by_key):
     app.config.setdefault("DATABASE", config.DATABASE)
+    app.config.setdefault("DATABASE_URL", config.DATABASE_URL)
     app.config.setdefault("BOT_TOKEN", config.BOT_TOKEN)
     app.config.setdefault("ADMIN_CHAT_ID", config.ADMIN_CHAT_ID)
     app.config.setdefault("ONLINE_WINDOW", config.ONLINE_WINDOW)
     app.config.setdefault("POST_INTERVAL", config.POST_INTERVAL)
     app.config["YD_LESSONS"] = lessons_by_key
     app.register_blueprint(bp)
+    # Sōrov tugaganda ham, sōrovsiz app context (masalan, skript/test) tugaganda ham ulaniş yopiladi
+    app.teardown_appcontext(close_db)
