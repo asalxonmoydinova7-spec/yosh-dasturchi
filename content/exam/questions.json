@@ -1,0 +1,384 @@
+{
+  "_izoh": "Yakuniy imtihonning qōşimça savollari (exam.py). Turlari: output — kod natijasini top (options[0] — tōḡri javob, imtihonda aralaştiriladi; \"!error\" — «Xato beradi» varianti); bugline — xatoli qatorni top (answer — 1 dan boşlanadigan qator raqami); code — amaliy topşiriq (tests: kiritiş → kutilgan natija; natijalar brauzerga yuborilmaydi). topic: \"lesson:<bob>/<dars>\" yoki \"grade:<sinf>:<bōlim tartibi, 0 dan>\". Matnlar {uz, ru, en} yoki tilga boḡliq bōlmasa oddiy satr.",
+  "output": [
+    {
+      "id": "o-b1", "levels": ["beginner"], "lang": "scratch", "topic": "grade:2:3",
+      "code": {
+        "uz": ["🏁 bosilganda", "ball = 0 qilib belgila", "3 marta takrorla", "    ball ni 2 ga ōzgartir", "ball ni ayt"],
+        "ru": ["когда нажат 🏁", "задать очки значение 0", "повторить 3 раз", "    изменить очки на 2", "сказать очки"],
+        "en": ["when 🏁 clicked", "set score to 0", "repeat 3", "    change score by 2", "say score"]
+      },
+      "options": ["6", "2", "3", "5"]
+    },
+    {
+      "id": "o-b2", "levels": ["beginner"], "lang": "scratch", "topic": "grade:4:1",
+      "code": {
+        "uz": ["🏁 bosilganda", "son = 10 qilib belgila", "son ni -3 ga ōzgartir", "son ni -3 ga ōzgartir", "son ni ayt"],
+        "ru": ["когда нажат 🏁", "задать число значение 10", "изменить число на -3", "изменить число на -3", "сказать число"],
+        "en": ["when 🏁 clicked", "set number to 10", "change number by -3", "change number by -3", "say number"]
+      },
+      "options": ["4", "7", "10", "16"]
+    },
+    {
+      "id": "o-b3", "levels": ["beginner"], "lang": "scratch", "topic": "grade:3:2",
+      "code": {
+        "uz": ["🏁 bosilganda", "son = 7 qilib belgila", "agar son > 5 bōlsa", "    «Katta» ni ayt", "aks holda", "    «Kiçik» ni ayt"],
+        "ru": ["когда нажат 🏁", "задать число значение 7", "если число > 5, то", "    сказать «Большое»", "иначе", "    сказать «Маленькое»"],
+        "en": ["when 🏁 clicked", "set number to 7", "if number > 5 then", "    say “Big”", "else", "    say “Small”"]
+      },
+      "options": [
+        {"uz": "Katta", "ru": "Большое", "en": "Big"},
+        {"uz": "Kiçik", "ru": "Маленькое", "en": "Small"},
+        {"uz": "Katta Kiçik", "ru": "Большое Маленькое", "en": "Big Small"},
+        {"uz": "Heç narsa demaydi", "ru": "Ничего не скажет", "en": "Says nothing"}
+      ]
+    },
+    {
+      "id": "o-b4", "levels": ["beginner"], "lang": "scratch", "topic": "grade:2:1",
+      "code": {
+        "uz": ["🏁 bosilganda", "son = 0 qilib belgila", "2 marta takrorla", "    3 marta takrorla", "        son ni 1 ga ōzgartir", "son ni ayt"],
+        "ru": ["когда нажат 🏁", "задать число значение 0", "повторить 2 раз", "    повторить 3 раз", "        изменить число на 1", "сказать число"],
+        "en": ["when 🏁 clicked", "set number to 0", "repeat 2", "    repeat 3", "        change number by 1", "say number"]
+      },
+      "options": ["6", "5", "3", "2"]
+    },
+    {
+      "id": "o-b5", "levels": ["beginner"], "lang": "scratch", "topic": "grade:4:1",
+      "code": {
+        "uz": ["🏁 bosilganda", "a = 2 qilib belgila", "b = 3 qilib belgila", "(a * b) + 1 ni ayt"],
+        "ru": ["когда нажат 🏁", "задать a значение 2", "задать b значение 3", "сказать (a * b) + 1"],
+        "en": ["when 🏁 clicked", "set a to 2", "set b to 3", "say (a * b) + 1"]
+      },
+      "options": ["7", "6", "9", "8"]
+    },
+    {
+      "id": "o-b6", "levels": ["beginner"], "lang": "scratch", "topic": "grade:2:3",
+      "code": {
+        "uz": ["🏁 bosilganda", "son = 1 qilib belgila", "3 marta takrorla", "    son = son * 2 qilib belgila", "son ni ayt"],
+        "ru": ["когда нажат 🏁", "задать число значение 1", "повторить 3 раз", "    задать число значение число * 2", "сказать число"],
+        "en": ["when 🏁 clicked", "set number to 1", "repeat 3", "    set number to number * 2", "say number"]
+      },
+      "options": ["8", "6", "4", "2"]
+    },
+    {
+      "id": "o-b7", "levels": ["beginner"], "lang": "scratch", "topic": "lesson:01-algoritmlar/algoritm-nima",
+      "code": {
+        "uz": ["🏁 bosilganda", "x = 5 qilib belgila", "x = x + 4 qilib belgila", "x = x - 2 qilib belgila", "x ni ayt"],
+        "ru": ["когда нажат 🏁", "задать x значение 5", "задать x значение x + 4", "задать x значение x - 2", "сказать x"],
+        "en": ["when 🏁 clicked", "set x to 5", "set x to x + 4", "set x to x - 2", "say x"]
+      },
+      "options": ["7", "9", "5", "11"]
+    },
+
+    {"id": "o-m1", "levels": ["middle"], "lang": "python", "topic": "lesson:02-ozgaruvchilar/ozgaruvchilar",
+     "code": ["x = 5", "x = x + 3", "x = x * 2", "print(x)"], "options": ["16", "13", "10", "11"]},
+    {"id": "o-m2", "levels": ["middle"], "lang": "python", "topic": "lesson:02-ozgaruvchilar/malumot-turlari",
+     "code": ["a = \"3\"", "b = \"4\"", "print(a + b)"], "options": ["34", "7", "3 4", "!error"]},
+    {"id": "o-m3", "levels": ["middle"], "lang": "python", "topic": "lesson:04-sikllar/for-sikli",
+     "code": ["s = 0", "for i in range(1, 5):", "    s += i", "print(s)"], "options": ["10", "15", "4", "5"]},
+    {"id": "o-m4", "levels": ["middle"], "lang": "python", "topic": "lesson:05-royxatlar/indekslash",
+     "code": ["a = [3, 8, 1, 6]", "print(a[1] + a[-1])"], "options": ["14", "9", "11", "4"]},
+    {"id": "o-m5", "levels": ["middle"], "lang": "python", "topic": "lesson:02-ozgaruvchilar/kiritish-va-amallar",
+     "code": ["n = 17", "print(n // 5, n % 5)"], "options": ["3 2", "3.4 2", "2 3", "3 0"]},
+    {"id": "o-m6", "levels": ["middle"], "lang": "python", "topic": "lesson:06-funksiyalar/parametrlar",
+     "code": ["def f(a, b=2):", "    return a * b", "", "print(f(3) + f(2, 5))"], "options": ["16", "15", "10", "12"]},
+    {"id": "o-m7", "levels": ["middle"], "lang": "python", "topic": "lesson:04-sikllar/while-sikli",
+     "code": ["k = 0", "while k < 10:", "    k += 3", "print(k)"], "options": ["12", "9", "10", "13"]},
+    {"id": "o-m8", "levels": ["middle"], "lang": "python", "topic": "lesson:02-ozgaruvchilar/string-metodlari",
+     "code": ["word = \"python\"", "print(word[1:4])"], "options": ["yth", "pyt", "ytho", "pyth"]},
+    {"id": "o-m9", "levels": ["middle"], "lang": "python", "topic": "lesson:10-lugatlar/lugatlar",
+     "code": ["d = {\"a\": 1, \"b\": 2}", "d[\"a\"] = d[\"b\"] + 5", "print(d[\"a\"])"], "options": ["7", "1", "3", "6"]},
+    {"id": "o-m10", "levels": ["middle"], "lang": "python", "topic": "lesson:05-royxatlar/royxatlar",
+     "code": ["nums = [5, 2, 9]", "nums.append(1)", "nums.sort()", "print(nums)"],
+     "options": ["[1, 2, 5, 9]", "[5, 2, 9, 1]", "[9, 5, 2, 1]", "[1, 5, 2, 9]"]},
+    {"id": "o-m11", "levels": ["middle"], "lang": "python", "topic": "lesson:03-shartlar/murakkab-shartlar",
+     "code": ["x = 7", "if x > 5 and x < 7:", "    print(\"A\")", "elif x >= 7:", "    print(\"B\")", "else:", "    print(\"C\")"],
+     "options": ["B", "A", "C", "A B"]},
+    {"id": "o-m12", "levels": ["middle"], "lang": "python", "topic": "lesson:02-ozgaruvchilar/string-metodlari",
+     "code": ["print(len(\"Salom\") * 2)"], "options": ["10", "SalomSalom", "5", "12"]},
+    {"id": "o-m13", "levels": ["middle"], "lang": "python", "topic": "lesson:10-lugatlar/toplamlar",
+     "code": ["s = {1, 2, 2, 3, 3, 3}", "print(len(s))"], "options": ["3", "6", "4", "1"]},
+    {"id": "o-m14", "levels": ["middle"], "lang": "python", "topic": "lesson:02-ozgaruvchilar/kiritish-va-amallar",
+     "code": ["print(10 / 4)"], "options": ["2.5", "2", "2.0", "3"]},
+    {"id": "o-m15", "levels": ["middle"], "lang": "python", "topic": "lesson:04-sikllar/for-sikli",
+     "code": ["for i in range(3):", "    print(i, end=\" \")"], "options": ["0 1 2", "1 2 3", "0 1 2 3", "3 3 3"]},
+    {"id": "o-m16", "levels": ["middle"], "lang": "python", "topic": "lesson:03-shartlar/taqqoslash",
+     "code": ["a = 5", "b = 5.0", "print(a == b, a > b)"], "options": ["True False", "False False", "True True", "!error"]},
+
+    {"id": "o-a1", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:0",
+     "code": ["int a = 7, b = 2;", "cout << a / b << \" \" << a % b;"], "options": ["3 1", "3.5 1", "3 0", "4 1"]},
+    {"id": "o-a2", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:0",
+     "code": ["int s = 0;", "for (int i = 1; i <= 4; i++)", "    s += i * i;", "cout << s;"], "options": ["30", "16", "10", "20"]},
+    {"id": "o-a3", "levels": ["advanced"], "lang": "python", "topic": "grade:11:0",
+     "code": ["def f(n):", "    if n == 0:", "        return 1", "    return n * f(n - 1)", "", "print(f(4))"], "options": ["24", "10", "4", "120"]},
+    {"id": "o-a4", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:0",
+     "code": ["int x = 10;", "while (x > 1)", "    x /= 2;", "cout << x;"], "options": ["1", "0", "2", "5"]},
+    {"id": "o-a5", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:2",
+     "code": ["vector<int> v = {5, 1, 4};", "v.push_back(2);", "sort(v.begin(), v.end());", "cout << v[1] << v.size();"],
+     "options": ["24", "14", "23", "54"]},
+    {"id": "o-a6", "levels": ["advanced"], "lang": "python", "topic": "grade:10:3",
+     "code": ["a = [1, 3, 5, 7, 9, 11, 13]", "lo, hi, steps = 0, len(a) - 1, 0", "while lo <= hi:", "    mid = (lo + hi) // 2", "    steps += 1",
+              "    if a[mid] == 11:", "        break", "    elif a[mid] < 11:", "        lo = mid + 1", "    else:", "        hi = mid - 1", "print(mid, steps)"],
+     "options": ["5 2", "5 3", "6 2", "4 1"]},
+    {"id": "o-a7", "levels": ["advanced"], "lang": "python", "topic": "grade:11:0",
+     "code": ["def fib(n):", "    if n < 2:", "        return n", "    return fib(n - 1) + fib(n - 2)", "", "print(fib(7))"], "options": ["13", "8", "21", "7"]},
+    {"id": "o-a8", "levels": ["advanced"], "lang": "python", "topic": "grade:10:2",
+     "code": ["a = [4, 3, 2, 1]", "for j in range(len(a) - 1):", "    if a[j] > a[j + 1]:", "        a[j], a[j + 1] = a[j + 1], a[j]", "print(a)"],
+     "options": ["[3, 2, 1, 4]", "[1, 2, 3, 4]", "[3, 4, 2, 1]", "[4, 3, 2, 1]"]},
+    {"id": "o-a9", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:1",
+     "code": ["string s = \"algoritm\";", "cout << s.length() << s[0];"], "options": ["8a", "7a", "8l", "9a"]},
+    {"id": "o-a10", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:3",
+     "code": ["int c = 0;", "for (int i = 0; i < 3; i++)", "    for (int j = i; j < 3; j++)", "        c++;", "cout << c;"], "options": ["6", "9", "3", "5"]},
+    {"id": "o-a11", "levels": ["advanced"], "lang": "python", "topic": "grade:11:1",
+     "code": ["class Counter:", "    def __init__(self):", "        self.n = 0", "", "    def add(self, k):", "        self.n += k", "        return self", "",
+              "c = Counter()", "c.add(2).add(5)", "print(c.n)"], "options": ["7", "5", "2", "!error"]},
+    {"id": "o-a12", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:1",
+     "code": ["void f(int &x) {", "    x *= 3;", "}", "", "int main() {", "    int a = 4;", "    f(a);", "    cout << a;", "}"], "options": ["12", "4", "7", "64"]},
+    {"id": "o-a13", "levels": ["advanced"], "lang": "python", "topic": "grade:11:0",
+     "code": ["def s(n):", "    return n if n < 10 else n % 10 + s(n // 10)", "", "print(s(4072))"], "options": ["13", "4072", "7", "40"]},
+    {"id": "o-a14", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:1",
+     "code": ["char c = 'A';", "c += 2;", "cout << c;"], "options": ["C", "A2", "67", "B"]}
+  ],
+
+  "bugline": [
+    {
+      "id": "x-b1", "levels": ["beginner"], "lang": "scratch", "topic": "grade:2:3",
+      "goal": {"uz": "Mişuk 3 marta «Salom!» deyişi kerak edi.", "ru": "Котёнок должен был сказать «Привет!» 3 раза.", "en": "The cat was supposed to say “Hello!” 3 times."},
+      "code": {
+        "uz": ["🏁 bosilganda", "2 marta takrorla", "    «Salom!» ni 1 soniya ayt"],
+        "ru": ["когда нажат 🏁", "повторить 2 раз", "    говорить «Привет!» 1 секунд"],
+        "en": ["when 🏁 clicked", "repeat 2", "    say “Hello!” for 1 seconds"]
+      },
+      "answer": 2
+    },
+    {
+      "id": "x-b2", "levels": ["beginner"], "lang": "scratch", "topic": "lesson:01-algoritmlar/algoritm-nima",
+      "goal": {"uz": "Mişuk 10 qadam oldinga yurib, keyin «Keldim!» deyişi kerak edi.", "ru": "Котёнок должен был пройти 10 шагов вперёд и сказать «Пришёл!».", "en": "The cat was supposed to move 10 steps forward and then say “I’m here!”."},
+      "code": {
+        "uz": ["🏁 bosilganda", "-10 qadam yur", "«Keldim!» ni ayt"],
+        "ru": ["когда нажат 🏁", "идти -10 шагов", "сказать «Пришёл!»"],
+        "en": ["when 🏁 clicked", "move -10 steps", "say “I’m here!”"]
+      },
+      "answer": 2
+    },
+    {
+      "id": "x-b3", "levels": ["beginner"], "lang": "scratch", "topic": "grade:3:2",
+      "goal": {"uz": "Yoş 7 dan katta bōlsa, «Maktabga boraman» deyişi kerak edi.", "ru": "Если возраст больше 7, нужно было сказать «Я хожу в школу».", "en": "If the age is greater than 7, it was supposed to say “I go to school”."},
+      "code": {
+        "uz": ["🏁 bosilganda", "yoş = 9 qilib belgila", "agar yoş < 7 bōlsa", "    «Maktabga boraman» ni ayt"],
+        "ru": ["когда нажат 🏁", "задать возраст значение 9", "если возраст < 7, то", "    сказать «Я хожу в школу»"],
+        "en": ["when 🏁 clicked", "set age to 9", "if age < 7 then", "    say “I go to school”"]
+      },
+      "answer": 3
+    },
+    {
+      "id": "x-b4", "levels": ["beginner"], "lang": "scratch", "topic": "grade:4:1",
+      "goal": {"uz": "Ball 5 ga yetganda «Yutding!» deyişi kerak edi.", "ru": "Когда очки дойдут до 5, нужно было сказать «Победа!».", "en": "When the score reaches 5, it was supposed to say “You win!”."},
+      "code": {
+        "uz": ["🏁 bosilganda", "ball = 0 qilib belgila", "ball = 5 bōlgunça takrorla", "    ball ni 0 ga ōzgartir", "«Yutding!» ni ayt"],
+        "ru": ["когда нажат 🏁", "задать очки значение 0", "повторять пока не очки = 5", "    изменить очки на 0", "сказать «Победа!»"],
+        "en": ["when 🏁 clicked", "set score to 0", "repeat until score = 5", "    change score by 0", "say “You win!”"]
+      },
+      "answer": 4
+    },
+    {
+      "id": "x-b5", "levels": ["beginner"], "lang": "scratch", "topic": "grade:2:1",
+      "goal": {"uz": "Kvadrat çiziş kerak edi: 4 marta 100 qadam yurib, 90° buriliş.", "ru": "Нужно было нарисовать квадрат: 4 раза пройти 100 шагов и повернуть на 90°.", "en": "It was supposed to draw a square: 4 times move 100 steps and turn 90°."},
+      "code": {
+        "uz": ["🏁 bosilganda", "qalamni tuşir", "4 marta takrorla", "    100 qadam yur", "    60° ōngga buril"],
+        "ru": ["когда нажат 🏁", "опустить перо", "повторить 4 раз", "    идти 100 шагов", "    повернуть направо на 60°"],
+        "en": ["when 🏁 clicked", "pen down", "repeat 4", "    move 100 steps", "    turn right 60°"]
+      },
+      "answer": 5
+    },
+    {
+      "id": "x-b6", "levels": ["beginner"], "lang": "scratch", "topic": "grade:3:1",
+      "goal": {"uz": "Mişuk siçqonça bilan bosilganda «Miyov!» deyişi kerak edi.", "ru": "Котёнок должен был сказать «Мяу!», когда по нему щёлкнут мышью.", "en": "The cat was supposed to say “Meow!” when it is clicked with the mouse."},
+      "code": {
+        "uz": ["probel tugmasi bosilganda", "«Miyov!» ni ayt", "«Miyov» tovuşini çal"],
+        "ru": ["когда клавиша пробел нажата", "сказать «Мяу!»", "включить звук «Мяу»"],
+        "en": ["when space key pressed", "say “Meow!”", "start sound “Meow”"]
+      },
+      "answer": 1
+    },
+
+    {"id": "x-m1", "levels": ["middle"], "lang": "python", "topic": "lesson:04-sikllar/for-sikli",
+     "goal": {"uz": "1 dan 10 gaça sonlar yiḡindisini (55) çiqarişi kerak edi.", "ru": "Программа должна была вывести сумму чисел от 1 до 10 (55).", "en": "It was supposed to print the sum of the numbers from 1 to 10 (55)."},
+     "code": ["total = 0", "for i in range(1, 10):", "    total += i", "print(total)"], "answer": 2},
+    {"id": "x-m2", "levels": ["middle"], "lang": "python", "topic": "lesson:05-royxatlar/royxatlar",
+     "goal": {"uz": "Rōyxatdagi eng katta sonni topişi kerak edi.", "ru": "Программа должна была найти самое большое число в списке.", "en": "It was supposed to find the largest number in the list."},
+     "code": ["nums = [4, 9, 2, 7]", "best = nums[0]", "for n in nums:", "    if n < best:", "        best = n", "print(best)"], "answer": 4},
+    {"id": "x-m3", "levels": ["middle"], "lang": "python", "topic": "lesson:05-royxatlar/indekslash",
+     "goal": {"uz": "Rōyxatning oxirgi elementini çiqarişi kerak edi.", "ru": "Программа должна была вывести последний элемент списка.", "en": "It was supposed to print the last item of the list."},
+     "code": ["colors = [\"red\", \"green\", \"blue\"]", "colors.append(\"white\")", "print(len(colors))", "print(colors[4])"], "answer": 4},
+    {"id": "x-m4", "levels": ["middle"], "lang": "python", "topic": "lesson:04-sikllar/while-sikli",
+     "goal": {"uz": "Ekranga 5 marta «Hi» çiqarişi kerak edi.", "ru": "Программа должна была 5 раз вывести «Hi».", "en": "It was supposed to print “Hi” 5 times."},
+     "code": ["count = 0", "while count < 5", "    print(\"Hi\")", "    count += 1"], "answer": 2},
+    {"id": "x-m5", "levels": ["middle"], "lang": "python", "topic": "lesson:06-funksiyalar/return",
+     "goal": {"uz": "add() funksiyasi ikki sonning yiḡindisini qaytarişi kerak edi.", "ru": "Функция add() должна была возвращать сумму двух чисел.", "en": "The add() function was supposed to return the sum of two numbers."},
+     "code": ["def add(a, b):", "    result = a + b", "    print(result)", "", "total = add(2, 3) * 10", "print(total)"], "answer": 3},
+    {"id": "x-m6", "levels": ["middle"], "lang": "python", "topic": "lesson:10-lugatlar/lugatlar",
+     "goal": {"uz": "Luḡatdagi \"ali\" bahosini 1 ga oşirişi kerak edi.", "ru": "Программа должна была увеличить оценку \"ali\" в словаре на 1.", "en": "It was supposed to increase the grade of \"ali\" in the dictionary by 1."},
+     "code": ["grades = {\"ali\": 4, \"vali\": 5}", "grades[\"ali\"] = grades[\"Ali\"] + 1", "print(grades)"], "answer": 2},
+    {"id": "x-m7", "levels": ["middle"], "lang": "python", "topic": "lesson:04-sikllar/for-sikli",
+     "goal": {"uz": "Rōyxatdagi har bir sonni 2 ga kōpaytirib çiqarişi kerak edi.", "ru": "Программа должна была вывести каждое число списка, умноженное на 2.", "en": "It was supposed to print every number in the list multiplied by 2."},
+     "code": ["nums = [1, 2, 3]", "for n in nums:", "print(n * 2)"], "answer": 3},
+    {"id": "x-m8", "levels": ["middle"], "lang": "python", "topic": "lesson:04-sikllar/for-sikli",
+     "goal": {"uz": "Sonlarni 10 dan 1 gaça kamayib boruvçi tartibda çiqarişi kerak edi.", "ru": "Программа должна была вывести числа от 10 до 1 по убыванию.", "en": "It was supposed to print the numbers from 10 down to 1."},
+     "code": ["print(\"Start\")", "for i in range(10, 0, 1):", "    print(i)", "print(\"Go!\")"], "answer": 2},
+    {"id": "x-m9", "levels": ["middle"], "lang": "python", "topic": "lesson:03-shartlar/if-else",
+     "goal": {"uz": "Baho 5 bōlsa «A’lo!» deb çiqarişi kerak edi.", "ru": "Если оценка 5, программа должна была вывести «Отлично!».", "en": "If the grade is 5, it was supposed to print “Excellent!”."},
+     "code": ["grade = 5", "if grade = 5:", "    print(\"Excellent!\")"], "answer": 2},
+
+    {"id": "x-a1", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:1",
+     "goal": {"uz": "Massiv elementlari yiḡindisini hisoblaşi kerak edi.", "ru": "Программа должна была посчитать сумму элементов массива.", "en": "It was supposed to compute the sum of the array elements."},
+     "code": ["int a[5] = {2, 4, 6, 8, 10};", "int sum = 0;", "for (int i = 0; i <= 5; i++)", "    sum += a[i];", "cout << sum;"], "answer": 3},
+    {"id": "x-a2", "levels": ["advanced"], "lang": "python", "topic": "grade:10:3",
+     "goal": {"uz": "Saralangan rōyxatdan x ni ikkilik qidiruv bilan topişi kerak edi.", "ru": "Функция должна была найти x в отсортированном списке двоичным поиском.", "en": "It was supposed to find x in a sorted list using binary search."},
+     "code": ["def search(a, x):", "    lo, hi = 0, len(a) - 1", "    while lo <= hi:", "        mid = (lo + hi) // 2", "        if a[mid] == x:", "            return mid",
+              "        elif a[mid] < x:", "            lo = mid + 1", "        else:", "            hi = mid + 1", "    return -1"], "answer": 10},
+    {"id": "x-a3", "levels": ["advanced"], "lang": "python", "topic": "grade:11:0",
+     "goal": {"uz": "n! (faktorial) ni rekursiya bilan hisoblaşi kerak edi.", "ru": "Функция должна была вычислять n! (факториал) рекурсией.", "en": "It was supposed to compute n! (factorial) recursively."},
+     "code": ["def fact(n):", "    if n == 0:", "        return 0", "    return n * fact(n - 1)"], "answer": 3},
+    {"id": "x-a4", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:1",
+     "goal": {"uz": "Funksiya ikki ōzgaruvçining qiymatlarini almaştirişi kerak edi.", "ru": "Функция должна была поменять местами значения двух переменных.", "en": "The function was supposed to swap the values of two variables."},
+     "code": ["void swap2(int a, int b) {", "    int t = a;", "    a = b;", "    b = t;", "}"], "answer": 1},
+    {"id": "x-a5", "levels": ["advanced"], "lang": "python", "topic": "grade:10:2",
+     "goal": {"uz": "Rōyxatni ōsiş tartibida saralaşi kerak edi (pufakça usuli).", "ru": "Функция должна была сортировать список по возрастанию (пузырьком).", "en": "It was supposed to sort the list in ascending order (bubble sort)."},
+     "code": ["def bubble(a):", "    n = len(a)", "    for i in range(n):", "        for j in range(n - 1 - i):", "            if a[j] < a[j + 1]:", "                a[j], a[j + 1] = a[j + 1], a[j]", "    return a"], "answer": 5},
+    {"id": "x-a6", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:0",
+     "goal": {"uz": "1 dan n gaça sonlar kōpaytmasini (n ≤ 20) hisoblaşi kerak edi.", "ru": "Программа должна была вычислять произведение чисел от 1 до n (n ≤ 20).", "en": "It was supposed to compute the product of the numbers from 1 to n (n ≤ 20)."},
+     "code": ["int n;", "cin >> n;", "int p = 1;", "for (int i = 1; i <= n; i++)", "    p *= i;", "cout << p;"], "answer": 3},
+    {"id": "x-a7", "levels": ["advanced"], "lang": "python", "topic": "grade:11:0",
+     "goal": {"uz": "n-Fibonaççi sonini qaytarişi kerak edi: fib(0) = 0, fib(1) = 1.", "ru": "Функция должна была возвращать n-е число Фибоначчи: fib(0) = 0, fib(1) = 1.", "en": "It was supposed to return the n-th Fibonacci number: fib(0) = 0, fib(1) = 1."},
+     "code": ["def fib(n):", "    if n < 2:", "        return n", "    return fib(n - 1) + fib(n - 1)"], "answer": 4},
+    {"id": "x-a8", "levels": ["advanced"], "lang": "cpp", "topic": "grade:10:1",
+     "goal": {"uz": "Sōzdagi «a» harflarini sanaşi kerak edi.", "ru": "Программа должна была посчитать буквы «a» в слове.", "en": "It was supposed to count the letters “a” in the word."},
+     "code": ["string s;", "cin >> s;", "int k = 0;", "for (int i = 0; i < s.length(); i++)", "    if (s[i] = 'a') k++;", "cout << k;"], "answer": 5}
+  ],
+
+  "code": [
+    {
+      "id": "c-m1", "levels": ["middle"], "topic": "lesson:02-ozgaruvchilar/kiritish-va-amallar",
+      "title": {"uz": "Ikki son yiḡindisi", "ru": "Сумма двух чисел", "en": "Sum of two numbers"},
+      "task": {
+        "uz": "Dastur ikki qatorda ikkita butun son ōqisin (`input()`) va ularning yiḡindisini çiqarsin.\nMisol: 3 va 4 kiritilsa → `7`",
+        "ru": "Программа читает два целых числа на двух строках (`input()`) и выводит их сумму.\nПример: ввод 3 и 4 → `7`",
+        "en": "The program reads two integers on two lines (`input()`) and prints their sum.\nExample: input 3 and 4 → `7`"
+      },
+      "starter": ["a = int(input())", "b = int(input())", "# yeçimingiz / ваше решение / your solution", ""],
+      "tests": [{"input": "3\n4", "output": "7"}, {"input": "-5\n12", "output": "7"}, {"input": "100\n250", "output": "350"}]
+    },
+    {
+      "id": "c-m2", "levels": ["middle"], "topic": "lesson:03-shartlar/if-else",
+      "title": {"uz": "Juft yoki toq", "ru": "Чётное или нечётное", "en": "Even or odd"},
+      "task": {
+        "uz": "Butun son ōqing. Son juft bōlsa `even`, toq bōlsa `odd` sōzini çiqaring.\nMisol: 7 → `odd`",
+        "ru": "Прочитайте целое число. Если оно чётное, выведите `even`, если нечётное — `odd`.\nПример: 7 → `odd`",
+        "en": "Read an integer. Print `even` if it is even and `odd` if it is odd.\nExample: 7 → `odd`"
+      },
+      "starter": ["n = int(input())", ""],
+      "tests": [{"input": "7", "output": "odd"}, {"input": "10", "output": "even"}, {"input": "0", "output": "even"}, {"input": "-3", "output": "odd"}]
+    },
+    {
+      "id": "c-m3", "levels": ["middle"], "topic": "lesson:05-royxatlar/royxatlar",
+      "title": {"uz": "Eng katta son", "ru": "Самое большое число", "en": "The largest number"},
+      "task": {
+        "uz": "Bir qatorda bōş joy bilan ajratilgan butun sonlar beriladi. Ularning eng kattasini çiqaring.\nMisol: `3 9 2` → `9`",
+        "ru": "В одной строке даны целые числа через пробел. Выведите самое большое из них.\nПример: `3 9 2` → `9`",
+        "en": "One line contains integers separated by spaces. Print the largest of them.\nExample: `3 9 2` → `9`"
+      },
+      "starter": ["nums = [int(x) for x in input().split()]", ""],
+      "tests": [{"input": "3 9 2", "output": "9"}, {"input": "-4 -1 -7", "output": "-1"}, {"input": "5", "output": "5"}]
+    },
+    {
+      "id": "c-m4", "levels": ["middle"], "topic": "lesson:04-sikllar/for-sikli",
+      "title": {"uz": "1 dan n gaça yiḡindi", "ru": "Сумма от 1 до n", "en": "Sum from 1 to n"},
+      "task": {
+        "uz": "n sonini ōqing va 1 + 2 + … + n yiḡindisini çiqaring.\nMisol: 5 → `15`",
+        "ru": "Прочитайте n и выведите сумму 1 + 2 + … + n.\nПример: 5 → `15`",
+        "en": "Read n and print the sum 1 + 2 + … + n.\nExample: 5 → `15`"
+      },
+      "starter": ["n = int(input())", ""],
+      "tests": [{"input": "5", "output": "15"}, {"input": "1", "output": "1"}, {"input": "100", "output": "5050"}]
+    },
+    {
+      "id": "c-m5", "levels": ["middle"], "topic": "lesson:02-ozgaruvchilar/string-metodlari",
+      "title": {"uz": "Unli harflar", "ru": "Гласные буквы", "en": "Vowels"},
+      "task": {
+        "uz": "Kiçik lotin harflaridan iborat sōz beriladi. Undagi unli harflar (a, e, i, o, u) sonini çiqaring.\nMisol: `salom` → `2`",
+        "ru": "Дано слово из строчных латинских букв. Выведите количество гласных (a, e, i, o, u) в нём.\nПример: `salom` → `2`",
+        "en": "A word of lowercase Latin letters is given. Print how many vowels (a, e, i, o, u) it has.\nExample: `salom` → `2`"
+      },
+      "starter": ["word = input()", ""],
+      "tests": [{"input": "salom", "output": "2"}, {"input": "python", "output": "1"}, {"input": "aeiou", "output": "5"}, {"input": "rhythm", "output": "0"}]
+    },
+    {
+      "id": "c-m6", "levels": ["middle"], "topic": "lesson:04-sikllar/ichma-ich-sikllar",
+      "title": {"uz": "Yulduzça uçburçak", "ru": "Треугольник из звёздочек", "en": "Star triangle"},
+      "task": {
+        "uz": "n sonini ōqing va n qatorli uçburçak çiqaring: 1-qatorda 1 ta `*`, 2-qatorda 2 ta va hokazo.\nMisol: 3 →\n```\n*\n**\n***\n```",
+        "ru": "Прочитайте n и выведите треугольник из n строк: в 1-й строке одна `*`, во 2-й — две и т. д.\nПример: 3 →\n```\n*\n**\n***\n```",
+        "en": "Read n and print a triangle of n rows: one `*` in row 1, two in row 2, and so on.\nExample: 3 →\n```\n*\n**\n***\n```"
+      },
+      "starter": ["n = int(input())", ""],
+      "tests": [{"input": "3", "output": "*\n**\n***"}, {"input": "1", "output": "*"}, {"input": "5", "output": "*\n**\n***\n****\n*****"}]
+    },
+
+    {
+      "id": "c-a1", "levels": ["advanced"], "topic": "grade:10:2",
+      "title": {"uz": "Saralaş", "ru": "Сортировка", "en": "Sorting"},
+      "task": {
+        "uz": "Bir qatorda bōş joy bilan ajratilgan butun sonlar beriladi. Ularni ōsiş tartibida, bōş joy bilan ajratib çiqaring.\nMisol: `5 3 9 1` → `1 3 5 9`",
+        "ru": "В одной строке даны целые числа через пробел. Выведите их по возрастанию через пробел.\nПример: `5 3 9 1` → `1 3 5 9`",
+        "en": "One line contains integers separated by spaces. Print them in ascending order, separated by spaces.\nExample: `5 3 9 1` → `1 3 5 9`"
+      },
+      "starter": ["a = [int(x) for x in input().split()]", ""],
+      "tests": [{"input": "5 3 9 1", "output": "1 3 5 9"}, {"input": "2", "output": "2"}, {"input": "-1 -5 0 -5", "output": "-5 -5 -1 0"}]
+    },
+    {
+      "id": "c-a2", "levels": ["advanced"], "topic": "grade:10:3",
+      "title": {"uz": "Qidiriş", "ru": "Поиск", "en": "Search"},
+      "task": {
+        "uz": "1-qatorda ōsiş tartibida saralangan sonlar, 2-qatorda x beriladi. x ning indeksini (0 dan boşlab) çiqaring; x yōq bōlsa `-1`.\nMisol: `1 3 5 7` va `5` → `2`",
+        "ru": "В 1-й строке — числа по возрастанию, во 2-й — x. Выведите индекс x (с 0), а если его нет — `-1`.\nПример: `1 3 5 7` и `5` → `2`",
+        "en": "Line 1 holds numbers sorted in ascending order, line 2 holds x. Print the index of x (from 0), or `-1` if it is missing.\nExample: `1 3 5 7` and `5` → `2`"
+      },
+      "starter": ["a = [int(x) for x in input().split()]", "x = int(input())", ""],
+      "tests": [{"input": "1 3 5 7\n5", "output": "2"}, {"input": "1 3 5 7\n4", "output": "-1"}, {"input": "2 4 6 8 10 12\n2", "output": "0"}, {"input": "2 4 6 8 10 12\n12", "output": "5"}]
+    },
+    {
+      "id": "c-a3", "levels": ["advanced"], "topic": "grade:11:0",
+      "title": {"uz": "Raqamlar yiḡindisi", "ru": "Сумма цифр", "en": "Sum of digits"},
+      "task": {
+        "uz": "Natural son n beriladi. Uning raqamlari yiḡindisini çiqaring (rekursiya bilan yozib kōring).\nMisol: 4072 → `13`",
+        "ru": "Дано натуральное число n. Выведите сумму его цифр (попробуйте рекурсией).\nПример: 4072 → `13`",
+        "en": "A natural number n is given. Print the sum of its digits (try using recursion).\nExample: 4072 → `13`"
+      },
+      "starter": ["n = int(input())", ""],
+      "tests": [{"input": "4072", "output": "13"}, {"input": "9", "output": "9"}, {"input": "99999", "output": "45"}]
+    },
+    {
+      "id": "c-a4", "levels": ["advanced"], "topic": "grade:10:1",
+      "title": {"uz": "Palindrom", "ru": "Палиндром", "en": "Palindrome"},
+      "task": {
+        "uz": "Sōz beriladi. U ikki tomondan bir xil ōqilsa `YES`, aks holda `NO` çiqaring.\nMisol: `level` → `YES`",
+        "ru": "Дано слово. Если оно одинаково читается в обе стороны, выведите `YES`, иначе `NO`.\nПример: `level` → `YES`",
+        "en": "A word is given. Print `YES` if it reads the same both ways, otherwise `NO`.\nExample: `level` → `YES`"
+      },
+      "starter": ["s = input()", ""],
+      "tests": [{"input": "level", "output": "YES"}, {"input": "python", "output": "NO"}, {"input": "abba", "output": "YES"}, {"input": "ab", "output": "NO"}]
+    },
+    {
+      "id": "c-a5", "levels": ["advanced"], "topic": "grade:10:3",
+      "title": {"uz": "Tub son", "ru": "Простое число", "en": "Prime number"},
+      "task": {
+        "uz": "Natural son n beriladi. U tub bōlsa `YES`, aks holda `NO` çiqaring.\nMisol: 7 → `YES`, 1 → `NO`",
+        "ru": "Дано натуральное число n. Если оно простое, выведите `YES`, иначе `NO`.\nПример: 7 → `YES`, 1 → `NO`",
+        "en": "A natural number n is given. Print `YES` if it is prime, otherwise `NO`.\nExample: 7 → `YES`, 1 → `NO`"
+      },
+      "starter": ["n = int(input())", ""],
+      "tests": [{"input": "7", "output": "YES"}, {"input": "1", "output": "NO"}, {"input": "91", "output": "NO"}, {"input": "97", "output": "YES"}, {"input": "2", "output": "YES"}]
+    }
+  ]
+}

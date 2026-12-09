@@ -12,6 +12,8 @@ from flask import Flask, abort, g, jsonify, redirect, render_template, request, 
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import community
+import config
+import exam
 from games import GAMES, GAMES_BY_SLUG
 from i18n import DEFAULT_LANGUAGE, LANGUAGES, SHORT, pick, translate
 from render import plain_text, render_markdown
@@ -146,6 +148,11 @@ def current_lang():
     return lang if lang in LANGUAGES else DEFAULT_LANGUAGE
 
 
+# Yakuniy imtihon va sertifikat: /<til>/imtihon/, /<til>/sertifikat/<raqam>/, /sertifikat/<raqam>, /api/exam/...
+app.config.setdefault("SITE_URL", config.SITE_URL)
+exam.init_app(app, current_lang)
+
+
 @app.context_processor
 def inject_globals():
     lang = current_lang()
@@ -182,6 +189,7 @@ def inject_globals():
         "js_strings": {key: translate(lang, key) for key in community.JS_KEYS},
         "contact_topics": community.TOPICS,
         "review_kinds": community.KINDS,
+        "public_base": exam.public_base,
     }
 
 

@@ -4,7 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>{% block title %}{{ tr(book.title) }}{% endblock %}</title>
-  <meta name="description" content="{{ tr(book.subtitle) }}">
+  <meta name="description" content="{% block description %}{{ tr(book.subtitle) }}{% endblock %}">
+  {# Telegram, Facebook va boşqa tarmoqlarda havola ulaşilganda çiqadigan kōriniş (Open Graph) #}
+  {% set og_base = public_base() %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ tr(book.title) }}">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
+  <meta property="og:url" content="{{ og_base }}{{ request.path }}">
+  <meta property="og:locale" content="{{ {'uz': 'uz_UZ', 'ru': 'ru_RU', 'en': 'en_US'}[lang] }}">
+  <meta property="og:image" content="{{ og_base }}{{ url_for('static', filename='og/og-' ~ lang ~ '.png') }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ t('og_image_alt') }}">
+  <meta name="twitter:card" content="summary_large_image">
   {# PWA: telefon asosiy ekraniga ilova sifatida qōşiş (Android, iOS) #}
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -61,13 +75,14 @@
   <header class="topbar">
     <button class="icon-btn menu-toggle" type="button" aria-label="{{ t('menu') }}" aria-controls="sidebar" aria-expanded="false">☰</button>
     <a class="brand" href="{{ url_for('home') }}">
-      <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+      <img class="brand-logo" src="{{ url_for('static', filename='icons/icon.svg') }}" alt="" width="36" height="36">
       <span class="brand-text">{{ tr(book.title) }}</span>
     </a>
     {% set nav_items = [
       ('book_index', ('book_index', 'chapter_page', 'lesson_page'), '📖', t('nav_book')),
       ('grades_hub', ('grades_hub', 'grade_page'), '🎓', t('nav_grades')),
       ('games_hub', ('games_hub', 'game_page'), '🎮', t('nav_games')),
+      ('exam_hub', ('exam_hub', 'exam_page', 'certificate_page'), '🏅', t('nav_exam')),
       ('reviews_page', ('reviews_page',), '💬', t('nav_reviews')),
     ] %}
     <nav class="top-nav" aria-label="{{ t('nav_book') }}">

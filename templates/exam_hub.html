@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ t('exam_title') }} — {{ tr(book.title) }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/exam.css') }}">{% endblock %}
+{% block content %}
+<section class="page-intro exam-hero">
+  <span class="eyebrow">{{ t('exam_eyebrow') }}</span>
+  <h1>🏅 {{ t('exam_title') }}</h1>
+  <p class="lead">{{ t('exam_intro') }}</p>
+</section>
+
+<h2 class="exam-subtitle">{{ t('exam_choose_level') }}</h2>
+<div class="exam-levels">
+  {% for level in levels %}
+    <a class="exam-level-card" href="{{ url_for('exam_page', level=level.key) }}" style="--level: {{ level.color }}">
+      <span class="exam-level-icon" aria-hidden="true">{{ level.icon }}</span>
+      <strong>{{ t('level_' ~ level.key) }}</strong>
+      <span class="exam-level-meta">{{ t('level_' ~ level.key ~ '_meta') }}</span>
+      <span class="exam-level-topics">{{ t('level_' ~ level.key ~ '_topics') }}</span>
+      <span class="exam-level-facts">{{ t('exam_facts', n=level.count, m=level.minutes, p=pass_percent) }}</span>
+      <span class="exam-level-go">{{ t('exam_open_level') }}</span>
+    </a>
+  {% endfor %}
+</div>
+
+<section class="exam-info-grid">
+  <div class="exam-box">
+    <h2>{{ t('exam_types_title') }}</h2>
+    <ul class="exam-types">
+      <li><span aria-hidden="true">✦</span> {{ t('exam_type_choice') }}</li>
+      <li><span aria-hidden="true">🖥️</span> {{ t('exam_type_output') }}</li>
+      <li><span aria-hidden="true">🐞</span> {{ t('exam_type_bugline') }}</li>
+      <li><span aria-hidden="true">⌨️</span> {{ t('exam_type_code') }}</li>
+    </ul>
+  </div>
+  <div class="exam-box">
+    <h2>{{ t('exam_rules_title') }}</h2>
+    <ul class="exam-rules">
+      <li>{{ t('exam_rule_1') }}</li>
+      <li>{{ t('exam_rule_2') }}</li>
+      <li>{{ t('exam_rule_3') }}</li>
+    </ul>
+  </div>
+</section>
+
+<section class="exam-box exam-lookup">
+  <h2>🔎 {{ t('exam_lookup_title') }}</h2>
+  <form class="exam-lookup-form" action="{{ url_for('certificate_lookup') }}" method="get">
+    <label class="sr-only" for="cert-id">{{ t('exam_lookup_label') }}</label>
+    <input id="cert-id" name="id" placeholder="YD-O-XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required>
+    <button class="btn btn-soft" type="submit">{{ t('exam_lookup_btn') }}</button>
+  </form>
+</section>
+<p class="exam-honest">ℹ️ {{ t('exam_honest') }}</p>
+{% endblock %}

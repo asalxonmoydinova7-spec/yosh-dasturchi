@@ -234,7 +234,8 @@ def tabs_html(body, group_id):
     )
 
 
-def quiz_html(body):
+def parse_quiz(body):
+    """:::quiz blokidagi savollar: [{"text", "options", "answer", "explain"}] (faqat tōḡri tuzilganlari)."""
     questions = []
     current = None
     for raw in body.splitlines():
@@ -253,10 +254,12 @@ def quiz_html(body):
             current["options"].append(text)
         elif marker == ">":
             current["explain"] = (current["explain"] + " " + text).strip()
+    return [question for question in questions if question["answer"] is not None and len(question["options"]) >= 2]
+
+
+def quiz_html(body):
     parts = []
-    for number, question in enumerate(questions, start=1):
-        if question["answer"] is None or len(question["options"]) < 2:
-            continue
+    for number, question in enumerate(parse_quiz(body), start=1):
         options = "".join(
             f'<button type="button" class="quiz-opt" data-i="{i}">'
             f'<span class="quiz-letter">{"ABCDEF"[i]}</span><span>{inline(option)}</span></button>'

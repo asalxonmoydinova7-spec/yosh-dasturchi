@@ -403,6 +403,208 @@ class CommunityTests(unittest.TestCase):
             self.assertFalse(self._original_send("salom"))
 
 
+class ExamTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+
+        import exam
+
+        self.exam = exam
+        self.tmp = tempfile.TemporaryDirectory()
+        app.app.config.update(
+            TESTING=True, DATABASE=str(Path(self.tmp.name) / "exam.db"), DATABASE_URL="",
+            POST_INTERVAL=0, BOT_TOKEN="", ADMIN_CHAT_ID="", SITE_URL="https://yd.example",
+        )
+        self.client = app.app.test_client()
+        self.sent = []
+        self._original_send = app.community.send_telegram
+        app.community.send_telegram = lambda text: self.sent.append(text) or True
+
+    def tearDown(self):
+        app.community.send_telegram = self._original_send
+        app.app.config["SITE_URL"] = ""
+        self.tmp.cleanup()
+
+    def start(self, level="middle", name="Aziza Karimova", lang="uz"):
+        response = self.client.post("/api/exam/start", json={"level": level, "name": name, "lang": lang})
+        self.assertEqual(response.status_code, 201, response.get_json())
+        return response.get_json()
+
+    def stored(self, attempt):
+        with app.app.app_context():
+            row = app.community.get_db().execute("SELECT * FROM exam_attempts WHERE id = ?", (attempt,)).fetchone()
+            return dict(zip(row.keys(), tuple(row)))
+
+    def perfect_answers(self, attempt):
+        items = self.exam.bank()["items"]
+        answers = []
+        for entry in json.loads(self.stored(attempt)["questions"]):
+            item = items[entry["id"]]
+            if "perm" in entry:
+                answers.append(entry["perm"].index(item["answer"]))
+            elif item["type"] == "bugline":
+                answers.append(item["answer"])
+            else:
+                answers.append([test["output"] + "\n" for test in item["tests"]])
+        return answers
+
+    def test_every_level_has_enough_questions(self):
+        pools = self.exam.bank()["pools"]
+        for level, info in self.exam.LEVELS.items():
+            for kind, count in info["mix"].items():
+                with self.subTest(level=level, kind=kind):
+                    self.assertGreaterEqual(len(pools[level][kind]), count)
+                    if count:
+                        self.assertGreater(len(pools[level][kind]), count, "savollar har safar farq qilişi uçun zaxira kerak")
+
+    def test_exam_questions_are_translated(self):
+        for item in self.exam.bank()["items"].values():
+            texts = [item[key] for key in ("text", "goal", "task", "title") if key in item]
+            for value in texts:
+                if isinstance(value, dict):
+                    with self.subTest(item=item["id"]):
+                        self.assertEqual(set(value), set(LANGUAGES))
+
+    def test_python_output_questions_are_correct(self):
+        import contextlib
+        import io
+
+        for item in self.exam.bank()["items"].values():
+            if item["type"] != "output" or item["lang"] != "python":
+                continue
+            buffer = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buffer):
+                    exec("\n".join(item["code"]), {})  # noqa: S102 — faqat repozitoriyadagi savollar
+                printed = buffer.getvalue().rstrip()
+            except Exception:  # noqa: BLE001
+                printed = "!error"
+            with self.subTest(item=item["id"]):
+                self.assertEqual(printed, item["options"][0])
+                self.assertEqual(len(set(item["options"])), len(item["options"]))
+
+    def test_bugline_answers_point_to_a_real_line(self):
+        for item in self.exam.bank()["items"].values():
+            if item["type"] == "bugline":
+                for lang in LANGUAGES:
+                    lines = self.exam._lines(item["code"], lang)
+                    with self.subTest(item=item["id"], lang=lang):
+                        self.assertTrue(1 <= item["answer"] <= len(lines))
+
+    def test_pages_open_in_every_language(self):
+        for lang in LANGUAGES:
+            for route in ("/imtihon/", "/imtihon/beginner/", "/imtihon/middle/", "/imtihon/advanced/"):
+                with self.subTest(lang=lang, route=route):
+                    self.assertEqual(self.client.get(f"/{lang}{route}").status_code, 200)
+        self.assertEqual(self.client.get("/uz/imtihon/expert/").status_code, 404)
+        self.assertIn('href="/uz/imtihon/"', self.client.get("/uz/").get_data(as_text=True))
+
+    def test_answers_are_never_sent_to_the_browser(self):
+        data = self.start("advanced")
+        self.assertEqual(len(data["questions"]), self.exam.question_count("advanced"))
+        text = json.dumps(data, ensure_ascii=False)
+        self.assertNotIn('"answer"', text)
+        self.assertNotIn('"tests"', text)
+        allowed = {
+            "choice": {"type", "points", "text", "options"},
+            "output": {"type", "points", "text", "code", "code_lang", "options", "mono"},
+            "bugline": {"type", "points", "text", "goal", "lines", "code_lang"},
+            "code": {"type", "points", "title", "task", "starter", "inputs"},  # kutilgan natijalar yōq
+        }
+        for question in data["questions"]:
+            self.assertEqual(set(question), allowed[question["type"]])
+
+    def test_perfect_attempt_gets_a_verifiable_certificate(self):
+        data = self.start("middle", name="  Aziza   Karimova ")
+        answers = self.perfect_answers(data["attempt"])
+        result = self.client.post(f"/api/exam/{data['attempt']}/submit", json={"answers": answers, "lang": "ru"}).get_json()
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["percent"], 100)
+        self.assertEqual(result["topics"], [])
+        cert = result["certificate"]
+        self.assertRegex(cert["id"], r"^YD-O-[2-9A-HJ-NP-Z]{8}$")
+        self.assertEqual(cert["name"], "Aziza Karimova")
+        self.assertEqual(cert["verify"], f"https://yd.example/sertifikat/{cert['id']}")
+        self.assertTrue(any(cert["id"] in text for text in self.sent))
+
+        # Bir uriniş faqat bir marta qabul qilinadi
+        again = self.client.post(f"/api/exam/{data['attempt']}/submit", json={"answers": answers})
+        self.assertEqual(again.status_code, 410)
+
+        page = self.client.get(f"/ru/sertifikat/{cert['id']}/")
+        self.assertEqual(page.status_code, 200)
+        html = page.get_data(as_text=True)
+        self.assertIn("Aziza Karimova", html)
+        self.assertIn("Подлинный сертификат", html)
+        self.assertEqual(self.client.get(f"/uz/sertifikat/{cert['id'].lower()}/").status_code, 302)
+        short = self.client.get(f"/sertifikat/{cert['id']}")
+        self.assertEqual(short.status_code, 302)
+        self.assertTrue(short.headers["Location"].endswith(f"/sertifikat/{cert['id']}/"))
+        lookup = self.client.get(f"/en/sertifikat/?id={cert['id'].lower()}")
+        self.assertTrue(lookup.headers["Location"].endswith(f"/en/sertifikat/{cert['id']}/"))
+
+        svg = self.client.get(f"/sertifikat/{cert['id']}/rasm.svg?lang=en")
+        self.assertEqual(svg.mimetype, "image/svg+xml")
+        body = svg.get_data(as_text=True)
+        self.assertIn("CERTIFICATE", body)
+        self.assertIn("Aziza Karimova", body)
+        self.assertIn(f"yd.example/sertifikat/{cert['id']}", body)
+        self.assertIn("<path d=\"M", body)  # QR-kod
+
+    def test_failed_attempt_lists_topics_to_review(self):
+        data = self.start("beginner", lang="en")
+        result = self.client.post(f"/api/exam/{data['attempt']}/submit", json={"answers": [], "lang": "en"}).get_json()
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["percent"], 0)
+        self.assertNotIn("certificate", result)
+        self.assertTrue(result["topics"])
+        for topic in result["topics"]:
+            self.assertTrue(topic["url"].startswith("/en/"))
+            self.assertEqual(self.client.get(topic["url"].split("#")[0]).status_code, 200)
+
+    def test_code_task_needs_every_test_for_full_points(self):
+        item = next(item for item in self.exam.bank()["items"].values() if item["type"] == "code")
+        entry = {"id": item["id"]}
+        outputs = [test["output"] for test in item["tests"]]
+        self.assertEqual(self.exam.score_question(entry, outputs), 2)
+        self.assertEqual(self.exam.score_question(entry, [o + "  \n\n" for o in outputs]), 2)
+        self.assertEqual(self.exam.score_question(entry, outputs[:-1] + ["?"]), 1)
+        self.assertEqual(self.exam.score_question(entry, ["?"] * len(outputs)), 0)
+        self.assertEqual(self.exam.score_question(entry, None), 0)
+
+    def test_expired_attempt_is_rejected(self):
+        data = self.start("beginner")
+        with app.app.app_context():
+            db = app.community.get_db()
+            db.execute("UPDATE exam_attempts SET deadline = 0 WHERE id = ?", (data["attempt"],))
+            db.commit()
+        self.assertEqual(self.client.get(f"/api/exam/{data['attempt']}").status_code, 410)
+        response = self.client.post(f"/api/exam/{data['attempt']}/submit", json={"answers": self.perfect_answers(data["attempt"])})
+        self.assertEqual(response.status_code, 410)
+        self.assertEqual(response.get_json()["error"], "expired")
+
+    def test_resume_returns_the_same_questions(self):
+        data = self.start("middle")
+        again = self.client.get(f"/api/exam/{data['attempt']}?lang=uz").get_json()
+        self.assertEqual(again["questions"], data["questions"])
+
+    def test_bad_input_is_rejected(self):
+        self.assertEqual(self.client.post("/api/exam/start", json={"level": "middle", "name": " 1 "}).status_code, 400)
+        self.assertEqual(self.client.post("/api/exam/start", json={"level": "pro", "name": "Aziza"}).status_code, 404)
+        self.assertEqual(self.client.post("/api/exam/nope/submit", json={"answers": []}).status_code, 404)
+        self.assertEqual(self.client.get("/uz/sertifikat/YD-O-AAAAAAAA/").status_code, 404)
+        self.assertEqual(self.client.get("/sertifikat/YD-O-AAAAAAAA/rasm.svg").status_code, 404)
+
+    def test_share_preview_tags(self):
+        html = self.client.get("/ru/kitob/").get_data(as_text=True)
+        self.assertIn('<meta property="og:image" content="https://yd.example/static/og/og-ru.png">', html)
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', html)
+        for lang in LANGUAGES:
+            self.assertTrue((ROOT / "static" / "og" / f"og-{lang}.png").is_file())
+        for variant in "abc":
+            self.assertTrue((ROOT / "static" / "brand" / f"logo-{variant}.svg").is_file())
+
+
 class RenderTests(unittest.TestCase):
     def test_tabs_runner_and_scratch(self):
         html, _ = render_markdown(":::tabs\n```python-run\nprint(1)\n```\n```scratch\nevent: start\n  motion: yur\n```\n:::\n")

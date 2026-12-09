@@ -19,6 +19,8 @@ services:
         sync: false            # qiymatni Render panelida kiritasiz (GitHub’ga çiqmaydi)
       - key: TELEGRAM_ADMIN_ID
         sync: false
+      - key: SITE_URL          # saytning ommaviy manzili (QR-kod va OG-rasm uçun), masalan https://yosh-dasturchi.onrender.com
+        sync: false
       - key: DATABASE_URL      # Neon PostgreSQL havolasi — şarhlar, reytinglar, kōrişlar doimiy saqlanadi
         sync: false
       # DATABASE_URL ōrniga pullik disk ham mumkin — baza şu yerda saqlanadi:

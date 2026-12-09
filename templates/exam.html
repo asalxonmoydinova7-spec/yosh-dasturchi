@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ t('level_' ~ level.key) }} · {{ t('exam_title') }} — {{ tr(book.title) }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/exam.css') }}">{% endblock %}
+{% block body_class %}page-exam{% endblock %}
+{% block content %}
+<div class="exam" data-exam data-level="{{ level.key }}" data-lang="{{ lang }}" data-hub="{{ url_for('exam_hub') }}" style="--level: {{ level.color }}">
+  {# 1. Kiriş: ism va qoidalar #}
+  <section class="exam-intro" data-exam-intro>
+    <a class="exam-back" href="{{ url_for('exam_hub') }}">← {{ t('exam_title') }}</a>
+    <div class="exam-intro-head">
+      <span class="exam-level-icon" aria-hidden="true">{{ level.icon }}</span>
+      <div>
+        <span class="eyebrow">{{ t('level_' ~ level.key ~ '_meta') }}</span>
+        <h1>{{ t('level_' ~ level.key) }}</h1>
+        <p class="lead">{{ t('level_' ~ level.key ~ '_topics') }}</p>
+      </div>
+    </div>
+    <ul class="exam-chips">
+      <li>📝 {{ t('exam_facts', n=level.count, m=level.minutes, p=pass_percent) }}</li>
+      {% for kind in ('choice', 'output', 'bugline', 'code') if level.mix[kind] %}
+        <li>{{ {'choice': '✦', 'output': '🖥️', 'bugline': '🐞', 'code': '⌨️'}[kind] }} {{ t('exam_type_' ~ kind) }} × {{ level.mix[kind] }}</li>
+      {% endfor %}
+    </ul>
+    <div class="exam-box">
+      <h2>{{ t('exam_rules_title') }}</h2>
+      <ul class="exam-rules">
+        <li>{{ t('exam_rule_1') }}</li>
+        <li>{{ t('exam_rule_2') }}</li>
+        {% if level.mix.code %}<li>{{ t('exam_rule_3') }}</li><li>{{ t('exam_rule_4') }}</li>{% endif %}
+      </ul>
+    </div>
+    <form class="exam-start yd-form" data-exam-start novalidate>
+      <label>{{ t('exam_name_label') }}
+        <input name="name" maxlength="60" required autocomplete="name" placeholder="{{ t('exam_name_placeholder') }}">
+      </label>
+      <small class="muted">{{ t('exam_name_hint') }}</small>
+      <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <div class="form-actions">
+        <button class="btn btn-primary btn-lg" type="submit">{{ t('exam_start_btn') }} →</button>
+        <p class="form-status" role="status" data-start-status></p>
+      </div>
+    </form>
+    <p class="exam-honest">ℹ️ {{ t('exam_honest') }}</p>
+  </section>
+
+  {# 2. Savollar (exam.js çizadi) #}
+  <section class="exam-run" data-exam-run hidden>
+    <div class="exam-bar">
+      <strong class="exam-bar-title">{{ level.icon }} {{ t('level_' ~ level.key) }}</strong>
+      <span class="exam-progress" data-exam-progress></span>
+      <span class="exam-timer" data-exam-timer title="{{ t('exam_time_left') }}" aria-live="off">⏱ --:--</span>
+    </div>
+    <nav class="exam-dots" data-exam-dots aria-label="{{ t('exam_q_of') }}"></nav>
+    <article class="exam-question" data-exam-question aria-live="polite"></article>
+    <div class="exam-nav">
+      <button class="btn btn-ghost" type="button" data-exam-prev>{{ t('exam_prev') }}</button>
+      <button class="btn btn-soft" type="button" data-exam-next>{{ t('exam_next') }}</button>
+      <button class="btn btn-primary" type="button" data-exam-finish>{{ t('exam_finish') }}</button>
+    </div>
+    <p class="form-status" role="status" data-exam-status></p>
+  </section>
+
+  {# 3. Natija #}
+  <section class="exam-result" data-exam-result hidden aria-live="polite"></section>
+</div>
+<script>window.YD_EXAM = {{ exam_js|tojson }};</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/certificate.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/exam.js') }}" defer></script>
+{% endblock %}

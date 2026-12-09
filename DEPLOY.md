@@ -72,6 +72,7 @@ Birinçi `push` da brauzer oynasi oçilib, GitHub’ga kiriş sōraladi — ruxs
 3. Sōralgan ikki qiymatni kiriting (ular `.env` faylingizda bor):
    - `TELEGRAM_BOT_TOKEN` — bot tokeni
    - `TELEGRAM_ADMIN_ID` — xabarlar boradigan çat ID’si
+   - `SITE_URL` — saytning manzili (5-qadamdagi, masalan `https://yosh-dasturchi.onrender.com`): sertifikatdagi QR-kod va Telegram/Facebook’dagi havola rasmi şu manzil bilan yoziladi. Hozirça bilmasangiz, keyin **Environment** bōlimida qōşing
 4. **Apply** ni bosing. Birinçi yiḡiş (build) 2–5 daqiqa davom etadi. Jurnalda `Booting worker` va `Your service is live 🎉` çiqişi kerak.
 5. Sayt manzili: `https://yosh-dasturchi.onrender.com` (nom band bōlsa, Render oxiriga harf-raqam qōşadi).
 

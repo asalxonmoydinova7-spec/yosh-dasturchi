@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{% if cert %}{{ cert.name }} — {{ t('cert_title') }} {{ cert.id }}{% else %}{{ t('cert_not_found') }}{% endif %} — {{ tr(book.title) }}{% endblock %}
+{% block description %}{% if cert %}{{ cert.name }} · {{ cert.level_title }} ({{ cert.level_meta }}) · {{ cert.percent }}% · {{ cert.date }}{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/exam.css') }}"><meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="page-intro">
+  <span class="eyebrow">{{ t('cert_verify_title') }}</span>
+  {% if cert %}
+    <h1>{{ t('cert_title') }} <code class="cert-id">{{ cert.id }}</code></h1>
+  {% else %}
+    <h1>{{ t('cert_not_found') }}</h1>
+  {% endif %}
+</section>
+
+{% if cert %}
+  <div class="cert-valid" style="--level: {{ cert.color }}">
+    <span class="cert-valid-icon" aria-hidden="true">✅</span>
+    <div><strong>{{ t('cert_valid') }}</strong><p>{{ t('cert_valid_text') }}</p></div>
+  </div>
+  <dl class="cert-facts">
+    <div><dt>{{ t('cert_name') }}</dt><dd>{{ cert.name }}</dd></div>
+    <div><dt>{{ t('cert_level') }}</dt><dd>{{ cert.level_title }} <small>({{ cert.level_meta }})</small></dd></div>
+    <div><dt>{{ t('cert_score') }}</dt><dd>{{ t('exam_score', points=cert.points, max=cert.max_points, percent=cert.percent) }}</dd></div>
+    <div><dt>{{ t('cert_date') }}</dt><dd>{{ cert.date }}</dd></div>
+    <div><dt>{{ t('cert_number') }}</dt><dd><code>{{ cert.id }}</code></dd></div>
+  </dl>
+  <figure class="cert-figure" data-cert data-cert-image="{{ image }}" data-cert-id="{{ cert.id }}">
+    <img src="{{ image }}" alt="{{ t('cert_title') }} {{ cert.id }} — {{ cert.name }}" width="1123" height="794">
+  </figure>
+  <div class="cert-actions">
+    <button class="btn btn-primary" type="button" data-cert-download="png">{{ t('exam_download_png') }}</button>
+    <button class="btn btn-soft" type="button" data-cert-download="pdf">{{ t('exam_download_pdf') }}</button>
+    <a class="btn btn-ghost" href="{{ url_for('exam_hub') }}">🏅 {{ t('exam_title') }}</a>
+  </div>
+  <p class="exam-honest">ℹ️ {{ t('exam_honest') }}</p>
+{% else %}
+  <p class="lead">{{ t('cert_not_found_text') }}</p>
+  <form class="exam-lookup-form" action="{{ url_for('certificate_lookup') }}" method="get">
+    <label class="sr-only" for="cert-id">{{ t('exam_lookup_label') }}</label>
+    <input id="cert-id" name="id" value="{{ cert_id }}" placeholder="YD-O-XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required>
+    <button class="btn btn-primary" type="submit">{{ t('exam_lookup_btn') }}</button>
+  </form>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if cert %}<script src="{{ url_for('static', filename='js/certificate.js') }}" defer></script>{% endif %}{% endblock %}

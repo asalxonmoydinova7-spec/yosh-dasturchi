@@ -80,6 +80,8 @@ html[data-theme="dark"] .btn-primary, html[data-theme="dark"] .button-primary { 
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none !important; white-space: nowrap; }
 .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; color: #fff; background: linear-gradient(135deg, var(--accent), #14b8a6); font: 800 13px var(--font-mono); box-shadow: 0 6px 14px rgba(var(--accent-rgb), .3); transition: transform .3s ease; }
 .brand:hover .brand-mark { transform: rotate(-8deg) scale(1.06); }
+.brand-logo { width: 36px; height: 36px; flex: none; border-radius: 11px; box-shadow: 0 6px 14px rgba(var(--accent-rgb), .25); transition: transform .3s ease; }
+.brand:hover .brand-logo { transform: rotate(-8deg) scale(1.06); }
 .brand-text { font: 800 19px var(--font-head); }
 .brand-text b { color: var(--accent); }
 .top-nav { display: flex; gap: 4px; }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A: yangilangan </> belgisi (Yoş dasturçi) -->
+  <defs>
+    <linearGradient id="a-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#14b8a6"/></linearGradient>
+    <linearGradient id="a-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#a-bg)"/>
+  <rect width="64" height="64" rx="15" fill="url(#a-shine)"/>
+  <g fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 21 11.5 32 22 43"/>
+    <path d="M42 21 52.5 32 42 43"/>
+    <path d="M36.5 17.5 27.5 46.5"/>
+  </g>
+  <circle cx="51" cy="13" r="4" fill="#fcd34d"/>
+</svg>

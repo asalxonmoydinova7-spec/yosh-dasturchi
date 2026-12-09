@@ -45,6 +45,33 @@ Token bōlmasa ham sayt işlaydi — xabar va şarhlar faqat bazaga yoziladi. Ba
 
 API: `POST /api/presence`, `POST /api/views`, `GET /api/stats`, `GET|POST /api/reviews`, `POST /api/contact`. Spamdan himoya: yaşirin maydon va bitta IP’dan 20 soniyada bir marta yuboriş (`config.py`).
 
+### 🏅 Yakuniy imtihon va sertifikat
+
+`/<til>/imtihon/` — uç daraja, har biriga alohida sertifikat:
+
+| Daraja | Savollar | Vaqt | Tarkib |
+|---|---|---|---|
+| 🟢 Boşlanḡiç (1–4-sinf, Scratch) | 25 | 30 daqiqa | 18 test, 4 “kod natijasini top”, 3 “xatoli qatorni top” |
+| 🔵 Ōrta (5–9-sinf, Python) | 30 | 45 daqiqa | 18 test, 6 natija, 4 xatoli qator, 2 amaliy topşiriq |
+| 🟣 Yuqori (10–11-sinf, C++ va algoritmlar) | 30 | 50 daqiqa | 16 test, 7 natija, 5 xatoli qator, 2 amaliy topşiriq |
+
+- Testlar darslar va sinf sahifalaridagi `:::quiz` bloklaridan (faqat darajaga mos bōlimlardan, `exam.py` → `LEVELS`) olinadi; yangi turlar — `content/exam/questions.json`. Savollar va variantlar har safar aralaştiriladi.
+- Amaliy topşiriq brauzerda (Pyodide) bajariladi; serverga faqat dastur natijalari yuboriladi va kutilgan natija bilan soliştiriladi (2 ball; testlarning yarmi ōtsa — 1 ball).
+- Ōtiş çegarasi 70%. Yiqilsa — xato qilingan mavzular rōyxati va dars/sinf bōlimiga havolalar.
+- Tōḡri javoblar brauzerga yuborilmaydi, tekşiruv serverda; uriniş bazada saqlanadi, faqat bir marta qabul qilinadi, vaqt serverda nazorat qilinadi.
+- Sertifikat: ism, daraja, ball, sana, noyob raqam (`YD-O-7K3M9XQ2`) va QR-kod. PNG yoki PDF sifatida yuklab olinadi. Tekşiriş: `/sertifikat/<raqam>` (QR-kod şu manzilga olib boradi). Jadvallar: `exam_attempts`, `certificates`.
+- QR-kod va havola rasmi uçun bulutli serverda `SITE_URL` ni (masalan, `https://yosh-dasturchi.onrender.com`) kiriting.
+- ⚠️ Saytda login yōq: sertifikat “şu ismli şaxs testdan ōtdi” degani, şaxsni tasdiqlamaydi.
+
+### 🎨 Logotip va havola rasmi
+
+Uç variant: `static/brand/logo-a.svg`, `logo-b.svg`, `logo-c.svg` (taqqoslaş: `static/brand/preview.png`). Tanlangan variant hamma joyga (sarlavha, favicon, telefon ilovasi ikonalari, sertifikat, Telegram/Facebook’dagi havola rasmi `static/og/og-<til>.png`) bitta buyruq bilan qōyiladi:
+
+```powershell
+python tools/brand.py a        # yoki b, c  (Google Chrome kerak)
+python tools/brand.py --preview
+```
+
 ### Ōyinlar
 
 | Bob | Ōyinlar |

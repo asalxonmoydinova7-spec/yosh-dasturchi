@@ -22,6 +22,7 @@
   "shortcuts": [
     { "name": "Kitob", "short_name": "Kitob", "url": "/uz/kitob/", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Sinflar", "short_name": "Sinflar", "url": "/uz/sinflar/", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Ōyinlar", "short_name": "Ōyinlar", "url": "/uz/oyinlar/", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Ōyinlar", "short_name": "Ōyinlar", "url": "/uz/oyinlar/", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Yakuniy imtihon", "short_name": "Imtihon", "url": "/uz/imtihon/", "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -11,6 +11,7 @@
         <a class="btn btn-primary btn-lg" href="{{ lesson_url(book.lessons[2]) }}">{{ t('start_reading') }} <span aria-hidden="true">→</span></a>
         <a class="btn btn-soft btn-lg" href="{{ url_for('games_hub') }}">🎮 {{ t('nav_games') }}</a>
         <a class="btn btn-ghost btn-lg" href="{{ url_for('grades_hub') }}">🎓 {{ t('nav_grades') }}</a>
+        <a class="btn btn-ghost btn-lg" href="{{ url_for('exam_hub') }}">🏅 {{ t('nav_exam') }}</a>
       </div>
       <ul class="hero-stats">
         <li><strong>{{ book.chapters|length - 1 }}</strong> {{ t('stat_chapters') }}</li>

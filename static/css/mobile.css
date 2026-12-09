@@ -125,7 +125,7 @@ img, video, canvas, svg, iframe { max-width: 100%; }
   }
   .topbar { gap: 6px; padding-left: max(10px, var(--safe-left)); padding-right: max(10px, var(--safe-right)); }
   .brand { gap: 8px; min-width: 0; }
-  .brand-mark { width: 34px; height: 34px; }
+  .brand-mark, .brand-logo { width: 34px; height: 34px; }
   .brand-text { display: inline; font-size: 17px; overflow: hidden; text-overflow: ellipsis; }
 
   /* Bōlimlar pastki navigatsiyaga kōçadi */
@@ -139,7 +139,7 @@ img, video, canvas, svg, iframe { max-width: 100%; }
     height: var(--bottom-nav-h);
     padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     border-top: 1px solid var(--border);
     background: color-mix(in srgb, var(--surface) 94%, transparent);
     -webkit-backdrop-filter: saturate(1.4) blur(12px);
@@ -160,7 +160,7 @@ img, video, canvas, svg, iframe { max-width: 100%; }
     text-decoration: none;
   }
   .bottom-nav a > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bottom-nav-icon { padding: 3px 16px; border-radius: 14px; font-size: 20px; line-height: 1.2; transition: background .2s ease; }
+  .bottom-nav-icon { padding: 3px 12px; border-radius: 14px; font-size: 20px; line-height: 1.2; transition: background .2s ease; }
   .bottom-nav a.active { color: var(--accent); }
   .bottom-nav a.active .bottom-nav-icon { background: var(--accent-soft); }
 

@@ -53,5 +53,10 @@ DATABASE = os.environ.get("YD_DATABASE", str(ROOT / "data" / "site.db"))
 # Foydalanuvçi oxirgi “yurak urişi”dan keyin neça soniya onlayn hisoblanadi
 ONLINE_WINDOW = 75
 
+# Saytning ommaviy manzili (masalan, https://yosh-dasturchi.onrender.com) — sertifikatdagi QR-kod va
+# ijtimoiy tarmoqlarda ulaşiladigan havola rasmi (og:image) şu manzil bilan yoziladi.
+# Bōş bōlsa, joriy sōrov manzili olinadi.
+SITE_URL = os.environ.get("SITE_URL", "").strip().rstrip("/")
+
 # Bitta IP manzildan şarh/xabar yuboriş oraliḡi (soniya) — spamdan himoya
 POST_INTERVAL = 20

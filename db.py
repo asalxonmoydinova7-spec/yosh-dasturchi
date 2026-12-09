@@ -44,6 +44,27 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at TEXT NOT NULL,
     sid TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS exam_attempts (
+    id TEXT PRIMARY KEY,
+    level TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    name TEXT NOT NULL,
+    questions TEXT NOT NULL,
+    started_at REAL NOT NULL,
+    deadline REAL NOT NULL,
+    finished INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS certificates (
+    id TEXT PRIMARY KEY,
+    attempt_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    level TEXT NOT NULL,
+    points REAL NOT NULL,
+    max_points INTEGER NOT NULL,
+    percent INTEGER NOT NULL,
+    lang TEXT NOT NULL,
+    issued_at TEXT NOT NULL
+);
 """
 
 POSTGRES_SCHEMA = """
@@ -78,6 +99,27 @@ CREATE TABLE IF NOT EXISTS messages (
     sid TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS messages_sid ON messages (sid, id);
+CREATE TABLE IF NOT EXISTS exam_attempts (
+    id TEXT PRIMARY KEY,
+    level TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    name TEXT NOT NULL,
+    questions TEXT NOT NULL,
+    started_at DOUBLE PRECISION NOT NULL,
+    deadline DOUBLE PRECISION NOT NULL,
+    finished INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS certificates (
+    id TEXT PRIMARY KEY,
+    attempt_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    level TEXT NOT NULL,
+    points DOUBLE PRECISION NOT NULL,
+    max_points INTEGER NOT NULL,
+    percent INTEGER NOT NULL,
+    lang TEXT NOT NULL,
+    issued_at TEXT NOT NULL
+);
 """
 
 
