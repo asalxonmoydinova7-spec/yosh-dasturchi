@@ -56,7 +56,15 @@ ONLINE_WINDOW = 75
 # Saytning ommaviy manzili (masalan, https://yosh-dasturchi.onrender.com) — sertifikatdagi QR-kod va
 # ijtimoiy tarmoqlarda ulaşiladigan havola rasmi (og:image) şu manzil bilan yoziladi.
 # Bōş bōlsa, joriy sōrov manzili olinadi.
-SITE_URL = os.environ.get("SITE_URL", "").strip().rstrip("/")
+def _clean_site_url(value):
+    """Faqat manzilning ōzi: “[https://x](https://x)”, qōştirnoq yoki bōş joy bilan kiritilsa ham tōḡri olinadi."""
+    import re
+
+    found = re.search(r"https?://[^\s\[\]()<>\"']+", value or "")
+    return found.group(0).rstrip("/") if found else ""
+
+
+SITE_URL = _clean_site_url(os.environ.get("SITE_URL", ""))
 
 # Bitta IP manzildan şarh/xabar yuboriş oraliḡi (soniya) — spamdan himoya
 POST_INTERVAL = 20
