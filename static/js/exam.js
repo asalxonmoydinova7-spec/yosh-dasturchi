@@ -25,10 +25,12 @@
   const prevButton = $("[data-exam-prev]");
   const nextButton = $("[data-exam-next]");
   const finishButton = $("[data-exam-finish]");
+  const confirmBox = $("[data-exam-confirm]");
 
   let state = null;      // {attempt, questions, answers, current, endsAt}
   let tick = null;
   let submitting = false;
+  let armed = false;     // true — imtihon ketmoqda: çiqiş/skrinşot imtihonni tōxtatadi
 
   // ---------------------------------------------------------------- saqlaş (sahifa yangilansa ham davom etadi)
   function save() {
@@ -104,6 +106,9 @@
     intro.hidden = true;
     result.hidden = true;
     run.hidden = false;
+    confirmBox.hidden = true;
+    document.documentElement.classList.add("exam-active");
+    armed = true;
     buildDots();
     show(state.current);
     clearInterval(tick);
@@ -114,10 +119,14 @@
 
   // Tugallanmagan uriniş bōlsa — davom ettiramiz
   const previous = saved();
-  if (previous && previous.attempt) {
+  if (previous && previous.attempt && previous.aborted) {
+    sendAbort(previous.attempt, previous.aborted).then(forget);
+    showAborted(previous.aborted);
+  } else if (previous && previous.attempt) {
     api(`/api/exam/${encodeURIComponent(previous.attempt)}?lang=${LANG}`).then(({ data }) => {
+      forget();
       if (data.ok) begin(data, previous);
-      else forget();
+      else if (data.error === "aborted") showAborted(data.reason);
     }).catch(() => {});
   }
 
@@ -327,10 +336,93 @@
 
   prevButton.addEventListener("click", () => state.current > 0 && show(state.current - 1));
   nextButton.addEventListener("click", () => state.current < state.questions.length - 1 && show(state.current + 1));
+  // Tasdiqlaş sahifa içida: brauzerning confirm() oynasi fokusni olib, imtihonni tōxtatib yuborişi mumkin
   finishButton.addEventListener("click", () => {
     const missing = state.questions.filter((_, index) => !answered(index)).length;
-    if (window.confirm(fmt("exam_confirm_finish", { n: missing }))) finish(false);
+    $("[data-exam-confirm-text]").textContent = fmt("exam_confirm_finish", { n: missing });
+    confirmBox.hidden = false;
+    $("[data-exam-confirm-yes]").focus();
   });
+  $("[data-exam-confirm-no]").addEventListener("click", () => { confirmBox.hidden = true; });
+  $("[data-exam-confirm-yes]").addEventListener("click", () => { confirmBox.hidden = true; finish(false); });
+
+  // ---------------------------------------------------------------- qat’iy rejim: çiqiş va skrinşotni aniqlaş
+  function violation(reason) {
+    if (!armed || submitting || !state) return;
+    armed = false;
+    clearInterval(tick);
+    const attempt = state.attempt;
+    state = null;
+    // Belgi saqlanadi: sahifa yangilansa ham imtihon davom ettirilmaydi, tōxtatiş sōrovi qayta yuboriladi
+    try { sessionStorage.setItem(STORE, JSON.stringify({ attempt, aborted: reason })); } catch { /* — */ }
+    sendAbort(attempt, reason);
+    showAborted(reason);
+  }
+
+  function sendAbort(attempt, reason) {
+    // keepalive: sahifa yopilayotgan bōlsa ham sōrov serverga yetib boradi
+    try {
+      return fetch(`/api/exam/${encodeURIComponent(attempt)}/abort`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      return Promise.resolve();
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") violation("hidden");
+  });
+  window.addEventListener("blur", (event) => {
+    if (event.target === window) violation("blur");
+  });
+  window.addEventListener("pagehide", () => violation("leave"));
+  window.addEventListener("beforeprint", () => violation("print"));
+  const screenshotKey = (event) => {
+    const key = event.key || "";
+    const code = event.code || "";
+    if (key === "PrintScreen" || code === "PrintScreen" || event.keyCode === 44) return "screenshot";
+    // macOS: Cmd+Shift+3/4/5 (tizim ōzi ushlab qolmasa), Windows: Win+Shift+S (oyna fokusni yōqotadi — “blur”)
+    if (event.metaKey && event.shiftKey && /^(Digit[345]|KeyS)$/.test(code)) return "screenshot";
+    if ((event.ctrlKey || event.metaKey) && (key.toLowerCase() === "p" || code === "KeyP")) return "print";
+    return null;
+  };
+  ["keydown", "keyup"].forEach((type) => {
+    window.addEventListener(type, (event) => {
+      const reason = armed && screenshotKey(event);
+      if (reason) {
+        event.preventDefault();
+        violation(reason);
+      }
+    }, true);
+  });
+  // Savollar matnini nusxalab boşqa joyga olib ketişni qiyinlaştirish (kod muharriri bundan mustasno)
+  ["copy", "cut", "contextmenu"].forEach((type) => {
+    run.addEventListener(type, (event) => {
+      if (armed && !event.target.closest(".exam-editor")) event.preventDefault();
+    });
+  });
+
+  function showAborted(reason) {
+    document.documentElement.classList.remove("exam-active");
+    run.hidden = true;
+    intro.hidden = true;
+    result.hidden = false;
+    result.textContent = "";
+    const box = el("div", "exam-result-card aborted");
+    const title = el("h2");
+    title.textContent = `⛔ ${T.exam_aborted_title}`;
+    const why = el("p", "lead");
+    why.textContent = T[`exam_aborted_${reason}`] || T.exam_aborted_leave;
+    const note = el("p", "muted");
+    note.textContent = T.exam_aborted_note;
+    box.append(title, why, note, retryButtons());
+    result.append(box);
+    window.scrollTo({ top: 0 });
+  }
 
   // ---------------------------------------------------------------- Python (Pyodide)
   const RUNNER = `
@@ -436,6 +528,7 @@ def _yd_exam_run(code, data):
   async function finish(automatic) {
     if (submitting || !state) return;
     submitting = true;
+    armed = false;
     clearInterval(tick);
     [prevButton, nextButton, finishButton].forEach((button) => { button.disabled = true; });
     status.className = "form-status";
@@ -465,11 +558,13 @@ def _yd_exam_run(code, data):
       status.textContent = T.err_generic;
       [prevButton, nextButton, finishButton].forEach((button) => { button.disabled = false; });
       submitting = false;
+      armed = true;
       if (!automatic) tick = setInterval(updateTimer, 500);
     }
   }
 
   function showMessage(text) {
+    document.documentElement.classList.remove("exam-active");
     run.hidden = true;
     result.hidden = false;
     result.textContent = "";
@@ -484,7 +579,7 @@ def _yd_exam_run(code, data):
     const actions = el("div", "exam-result-actions");
     const retry = el("button", "btn btn-primary", `↻ ${T.exam_retry}`);
     retry.type = "button";
-    retry.addEventListener("click", () => window.location.reload());
+    retry.addEventListener("click", () => { forget(); window.location.reload(); });
     const hub = el("a", "btn btn-ghost", "🏅");
     hub.href = root.dataset.hub;
     actions.append(retry, hub);
@@ -492,6 +587,7 @@ def _yd_exam_run(code, data):
   }
 
   function showResult(data) {
+    document.documentElement.classList.remove("exam-active");
     run.hidden = true;
     result.hidden = false;
     result.textContent = "";

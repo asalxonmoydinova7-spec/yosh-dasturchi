@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS exam_attempts (
     questions TEXT NOT NULL,
     started_at REAL NOT NULL,
     deadline REAL NOT NULL,
-    finished INTEGER NOT NULL DEFAULT 0
+    finished INTEGER NOT NULL DEFAULT 0,
+    ended_reason TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS certificates (
     id TEXT PRIMARY KEY,
@@ -107,7 +108,8 @@ CREATE TABLE IF NOT EXISTS exam_attempts (
     questions TEXT NOT NULL,
     started_at DOUBLE PRECISION NOT NULL,
     deadline DOUBLE PRECISION NOT NULL,
-    finished INTEGER NOT NULL DEFAULT 0
+    finished INTEGER NOT NULL DEFAULT 0,
+    ended_reason TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS certificates (
     id TEXT PRIMARY KEY,
@@ -120,6 +122,7 @@ CREATE TABLE IF NOT EXISTS certificates (
     lang TEXT NOT NULL,
     issued_at TEXT NOT NULL
 );
+ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS ended_reason TEXT NOT NULL DEFAULT '';
 """
 
 
@@ -158,6 +161,9 @@ class SQLiteDatabase:
         if "sid" not in columns:
             self.conn.execute("ALTER TABLE messages ADD COLUMN sid TEXT NOT NULL DEFAULT ''")
         self.conn.execute("CREATE INDEX IF NOT EXISTS messages_sid ON messages (sid, id)")
+        exam_columns = {row[1] for row in self.conn.execute("PRAGMA table_info(exam_attempts)")}
+        if "ended_reason" not in exam_columns:
+            self.conn.execute("ALTER TABLE exam_attempts ADD COLUMN ended_reason TEXT NOT NULL DEFAULT ''")
         self.conn.commit()
 
     def execute(self, sql, params=()):

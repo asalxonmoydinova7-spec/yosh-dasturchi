@@ -588,6 +588,55 @@ class ExamTests(unittest.TestCase):
         again = self.client.get(f"/api/exam/{data['attempt']}?lang=uz").get_json()
         self.assertEqual(again["questions"], data["questions"])
 
+    def test_leaving_or_screenshot_stops_the_exam(self):
+        data = self.start("middle")
+        answers = self.perfect_answers(data["attempt"])
+        response = self.client.post(f"/api/exam/{data['attempt']}/abort", json={"reason": "screenshot"})
+        self.assertEqual(response.get_json(), {"ok": True, "aborted": True, "reason": "screenshot"})
+        self.assertEqual(self.stored(data["attempt"])["ended_reason"], "screenshot")
+        # Tōxtatilgan urinişni davom ettirib ham, yuborib ham bōlmaydi — sertifikat berilmaydi
+        resume = self.client.get(f"/api/exam/{data['attempt']}")
+        self.assertEqual(resume.status_code, 410)
+        self.assertEqual(resume.get_json()["reason"], "screenshot")
+        submit = self.client.post(f"/api/exam/{data['attempt']}/submit", json={"answers": answers})
+        self.assertEqual(submit.status_code, 410)
+        with app.app.app_context():
+            count = app.community.get_db().execute("SELECT COUNT(*) FROM certificates").fetchone()[0]
+        self.assertEqual(count, 0)
+        # Takroriy va nomaʼlum sabab
+        again = self.client.post(f"/api/exam/{data['attempt']}/abort", json={"reason": "hack"}).get_json()
+        self.assertFalse(again["aborted"])
+        self.assertEqual(self.client.post("/api/exam/x/abort", json={}).status_code, 404)
+
+    def test_finished_attempt_cannot_be_aborted_afterwards(self):
+        data = self.start("beginner")
+        self.client.post(f"/api/exam/{data['attempt']}/submit", json={"answers": []})
+        result = self.client.post(f"/api/exam/{data['attempt']}/abort", json={"reason": "hidden"}).get_json()
+        self.assertFalse(result["aborted"])
+        self.assertEqual(self.stored(data["attempt"])["ended_reason"], "")
+
+    def test_old_database_gets_the_new_column(self):
+        import sqlite3
+
+        import db as database
+
+        path = Path(self.tmp.name) / "old.db"
+        conn = sqlite3.connect(path)
+        conn.execute("CREATE TABLE exam_attempts (id TEXT PRIMARY KEY, level TEXT NOT NULL, lang TEXT NOT NULL, name TEXT NOT NULL, "
+                     "questions TEXT NOT NULL, started_at REAL NOT NULL, deadline REAL NOT NULL, finished INTEGER NOT NULL DEFAULT 0)")
+        conn.commit()
+        conn.close()
+        backend = database.SQLiteDatabase(path)
+        columns = {row[1] for row in backend.execute("PRAGMA table_info(exam_attempts)")}
+        backend.close()
+        self.assertIn("ended_reason", columns)
+
+    def test_exam_page_warns_about_the_strict_rules(self):
+        html = self.client.get("/uz/imtihon/middle/").get_data(as_text=True)
+        self.assertIn("exam-strict", html)
+        self.assertIn("data-exam-confirm", html)
+        self.assertIn("exam_aborted_screenshot", html)
+
     def test_bad_input_is_rejected(self):
         self.assertEqual(self.client.post("/api/exam/start", json={"level": "middle", "name": " 1 "}).status_code, 400)
         self.assertEqual(self.client.post("/api/exam/start", json={"level": "pro", "name": "Aziza"}).status_code, 404)

@@ -73,6 +73,9 @@ LEVEL_BY_LETTER = {info["letter"]: name for name, info in LEVELS.items()}
 CERT_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"  # 0/O va 1/I adaşmasin
 CERT_RE = re.compile(r"^YD-[BOY]-[2-9A-HJ-NP-Z]{8}$")
 ATTEMPT_RE = re.compile(r"^[A-Za-z0-9_-]{20,40}$")
+# Imtihonni darhol tōxtatadigan holatlar (exam.js aniqlaydi): boşqa varaq/ilova, boşqa oyna,
+# sahifani yopiş/yangilaş, skrinşot tugmasi, çop etiş
+ABORT_REASONS = ("hidden", "blur", "leave", "screenshot", "print")
 
 _starts = {}
 _starts_lock = threading.Lock()
@@ -463,11 +466,27 @@ def api_resume(attempt_id):
     lang = request.args.get("lang", DEFAULT_LANGUAGE)
     lang = lang if lang in LANGUAGES else DEFAULT_LANGUAGE
     row = community.get_db().execute("SELECT * FROM exam_attempts WHERE id = ?", (attempt_id,)).fetchone()
+    if row is not None and row["ended_reason"]:
+        return jsonify({"ok": False, "error": "aborted", "reason": row["ended_reason"]}), 410
     if row is None or row["finished"]:
         return community.error("finished", 410)
     if time.time() > row["deadline"] + GRACE_SECONDS:
         return community.error("expired", 410)
     return jsonify(_attempt_payload(row, lang))
+
+
+def api_abort(attempt_id):
+    """Qoidabuzarlik: uriniş darhol yopiladi, natija hisoblanmaydi va sertifikat berilmaydi."""
+    if not ATTEMPT_RE.match(attempt_id):
+        return community.error("bad_attempt", 404)
+    reason = str(community.payload().get("reason", ""))
+    reason = reason if reason in ABORT_REASONS else "leave"
+    db = community.get_db()
+    closed = db.execute(
+        "UPDATE exam_attempts SET finished = 1, ended_reason = ? WHERE id = ? AND finished = 0", (reason, attempt_id)
+    ).rowcount
+    db.commit()
+    return jsonify({"ok": True, "aborted": closed == 1, "reason": reason})
 
 
 def api_submit(attempt_id):
@@ -545,6 +564,8 @@ def exam_js_strings(lang):
         "exam_err_name", "exam_too_many", "exam_py_loading", "exam_py_failed", "exam_py_running", "exam_py_silent",
         "exam_py_timeout", "exam_reset_code", "exam_points", "exam_unanswered", "exam_type_choice", "exam_type_output",
         "exam_type_bugline", "exam_type_code", "exam_line", "exam_sending", "err_generic", "exam_finished_already",
+        "exam_aborted_title", "exam_aborted_note", "exam_confirm_yes", "exam_confirm_no",
+        *(f"exam_aborted_{reason}" for reason in ABORT_REASONS),
     )
     return {key: translate(lang, key) for key in keys}
 
@@ -618,6 +639,7 @@ def init_app(app, current_lang):
     app.add_url_rule("/api/exam/start", "exam_start", api_start, methods=["POST"])
     app.add_url_rule("/api/exam/<attempt_id>", "exam_resume", api_resume)
     app.add_url_rule("/api/exam/<attempt_id>/submit", "exam_submit", api_submit, methods=["POST"])
+    app.add_url_rule("/api/exam/<attempt_id>/abort", "exam_abort", api_abort, methods=["POST"])
 
 
 # ---------------------------------------------------------------- sertifikat rasmi (SVG)

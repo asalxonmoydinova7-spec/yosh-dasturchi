@@ -126,6 +126,24 @@
 .exam-nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .exam-nav [data-exam-finish] { margin-left: auto; }
 
+/* Qat’iy rejim: imtihon paytida faqat savollar kōrinadi (tasodifan boşqa sahifaga ōtib ketmaslik uçun) */
+.exam-strict { margin: 18px 0 6px; padding: 12px 16px; border: 1.5px solid #f0a33a; border-radius: 12px; background: color-mix(in srgb, #f59e0b 10%, var(--surface)); font-size: 14px; font-weight: 600; line-height: 1.55; }
+html.exam-active .sidebar, html.exam-active .top-nav, html.exam-active .bottom-nav, html.exam-active .site-footer,
+html.exam-active .search-box, html.exam-active .search-toggle, html.exam-active .menu-toggle, html.exam-active .toc-fab,
+html.exam-active .top-actions, html.exam-active .actions-toggle, html.exam-active .aside-spacer { display: none !important; }
+html.exam-active .layout { grid-template-columns: minmax(0, 1fr); }
+html.exam-active .brand { pointer-events: none; }
+html.exam-active { --bottom-nav-h: 0px; }
+html.exam-active .exam-run { user-select: none; -webkit-user-select: none; }
+html.exam-active .exam-editor { user-select: text; -webkit-user-select: text; }
+.exam-confirm { margin-top: 14px; padding: 16px 18px; border: 1.5px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.exam-confirm p { margin: 0 0 12px; font-weight: 700; }
+.exam-confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.exam-result-card.aborted { border-color: #e5484d; background: color-mix(in srgb, #e5484d 7%, var(--surface)); flex-direction: column; align-items: flex-start; }
+.exam-result-card.aborted { gap: 8px; }
+.exam-result-card.aborted p { margin: 0; }
+.exam-result-card.aborted .exam-result-actions { margin-top: 12px; }
+
 /* Natija */
 .exam-result-card {
   display: flex; align-items: center; gap: 24px; padding: 24px; border-radius: var(--radius);

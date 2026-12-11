@@ -29,6 +29,7 @@
         {% if level.mix.code %}<li>{{ t('exam_rule_3') }}</li><li>{{ t('exam_rule_4') }}</li>{% endif %}
       </ul>
     </div>
+    <p class="exam-strict" role="note">⚠️ {{ t('exam_rule_strict') }}</p>
     <form class="exam-start yd-form" data-exam-start novalidate>
       <label>{{ t('exam_name_label') }}
         <input name="name" maxlength="60" required autocomplete="name" placeholder="{{ t('exam_name_placeholder') }}">
@@ -56,6 +57,13 @@
       <button class="btn btn-ghost" type="button" data-exam-prev>{{ t('exam_prev') }}</button>
       <button class="btn btn-soft" type="button" data-exam-next>{{ t('exam_next') }}</button>
       <button class="btn btn-primary" type="button" data-exam-finish>{{ t('exam_finish') }}</button>
+    </div>
+    <div class="exam-confirm" data-exam-confirm hidden role="alertdialog" aria-labelledby="exam-confirm-text">
+      <p id="exam-confirm-text" data-exam-confirm-text></p>
+      <div class="exam-confirm-actions">
+        <button class="btn btn-primary" type="button" data-exam-confirm-yes>{{ t('exam_confirm_yes') }}</button>
+        <button class="btn btn-ghost" type="button" data-exam-confirm-no>{{ t('exam_confirm_no') }}</button>
+      </div>
     </div>
     <p class="form-status" role="status" data-exam-status></p>
   </section>
