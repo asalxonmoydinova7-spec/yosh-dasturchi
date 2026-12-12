@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/materials.html" import deeper_block with context %}
 {% block title %}{% if lesson.number %}{{ lesson.number }}. {% endif %}{{ tr(lesson.title) }} — {{ tr(book.title) }}{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
@@ -28,6 +29,8 @@
       <span class="game-banner-play">{{ t('play') }}</span>
     </a>
   {% endif %}
+
+  {{ deeper_block(deeper, t('mat_deeper')) }}
 
   <div class="complete-row">
     <button class="btn btn-complete" type="button" data-complete aria-pressed="false">

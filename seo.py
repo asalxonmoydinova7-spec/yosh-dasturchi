@@ -105,7 +105,7 @@ def robots_txt():
 def sitemap_pages(book, grades, games, languages):
     """(endpoint, argumentlar) — har biri uç tilda chiqadi."""
     pages = [("home", {}), ("book_index", {}), ("games_hub", {}), ("grades_hub", {}), ("exam_hub", {}),
-             ("reviews_page", {}), ("privacy_page", {})]
+             ("reviews_page", {}), ("privacy_page", {}), ("materials_page", {})]
     pages += [("chapter_page", {"chapter_id": chapter["id"]}) for chapter in book["chapters"]]
     pages += [("lesson_page", {"chapter_id": lesson["chapter_id"], "slug": lesson["slug"]}) for lesson in book["lessons"]]
     pages += [("grade_page", {"number": grade["n"]}) for grade in grades]

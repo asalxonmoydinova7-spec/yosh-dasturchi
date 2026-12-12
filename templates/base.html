@@ -74,6 +74,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/games.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/extra.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/community.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/materials.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">
   {% if paywalled() %}
   {# Google: sahifa mazmuni kirişdan keyin oçiladi (paywalled content) — bu cloaking hisoblanmaydi #}
@@ -101,6 +102,7 @@
       ('grades_hub', ('grades_hub', 'grade_page'), '🎓', t('nav_grades')),
       ('games_hub', ('games_hub', 'game_page'), '🎮', t('nav_games')),
       ('exam_hub', ('exam_hub', 'exam_page', 'certificate_page'), '🏅', t('nav_exam')),
+      ('materials_page', ('materials_page',), '📚', t('nav_materials')),
       ('reviews_page', ('reviews_page',), '💬', t('nav_reviews')),
     ] %}
     <nav class="top-nav" aria-label="{{ t('nav_book') }}">
@@ -258,6 +260,7 @@
   <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/sync.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/community.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/materials.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -4,7 +4,7 @@
    - sahifalar va sayt fayllari: avval tarmoq (doim yangi), internet bōlmasa — saqlangan nusxa;
    - şriftlar va CDN kutubxonalari (Prism, Mermaid): avval saqlangan nusxa (tez);
    - /api/ sōrovlari va Pyodide (juda katta) saqlanmaydi. */
-const VERSION = "yd-v4";
+const VERSION = "yd-v5";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const OFFLINE = "/static/offline.html";
@@ -18,6 +18,7 @@ const CORE = [
   "/static/css/community.css",
   "/static/css/mobile.css",
   "/static/css/exam.css",
+  "/static/css/materials.css",
   "/static/js/app.js",
   "/static/js/community.js",
   "/static/js/auth.js",
@@ -27,6 +28,7 @@ const CORE = [
   "/static/js/widgets.js",
   "/static/js/exam.js",
   "/static/js/certificate.js",
+  "/static/js/materials.js",
   "/static/icons/icon.svg",
   "/static/icons/icon-192.png",
   "/static/icons/favicon-32.png",

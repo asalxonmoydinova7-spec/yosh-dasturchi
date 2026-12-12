@@ -139,7 +139,7 @@ img, video, canvas, svg, iframe { max-width: 100%; }
     height: var(--bottom-nav-h);
     padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     border-top: 1px solid var(--border);
     background: color-mix(in srgb, var(--surface) 94%, transparent);
     -webkit-backdrop-filter: saturate(1.4) blur(12px);

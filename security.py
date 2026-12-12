@@ -213,7 +213,8 @@ def content_security_policy(nonce, allow_eval=True):
         "img-src 'self' data: blob: https:",
         "connect-src 'self' https://wandbox.org https://cdn.jsdelivr.net https://cdnjs.cloudflare.com "
         "https://fonts.googleapis.com https://fonts.gstatic.com",
-        "frame-src https://oauth.telegram.org",
+        # Telegram kiriş oynasi va qōşimça materiallardagi video (faqat youtube-nocookie.com pleyeri)
+        "frame-src https://oauth.telegram.org https://www.youtube-nocookie.com",
         "worker-src 'self' blob:",
         "manifest-src 'self'",
         "media-src 'self'",

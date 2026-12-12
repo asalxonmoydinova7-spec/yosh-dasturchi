@@ -1,0 +1,57 @@
+{# Qōşimça materiallar: kartoçka va “Çuqurroq ōrganiş” bloki (materials.py, static/js/materials.js) #}
+{% macro material_card(item, compact=false) %}
+<article class="mat-card mat-kind-{{ item.kind }}{% if compact %} mat-compact{% endif %}" data-mat-card data-mat-lang="{{ item.lang }}" data-mat-grades="{{ (item.grades or [])|join(' ') }}">
+  {% if item.embed %}
+    <div class="mat-player" data-mat-player data-embed="{{ item.embed }}" data-title="{{ item.title }}">
+      <button type="button" class="mat-facade" data-mat-play aria-label="{{ t('mat_play') }}: {{ item.title }}">
+        {% if item.thumb %}<img src="{{ item.thumb }}" alt="" loading="lazy" decoding="async" width="480" height="360" data-mat-thumb>
+        {% else %}<span class="mat-facade-art" aria-hidden="true">▤</span>{% endif %}
+        <span class="mat-play-icon" aria-hidden="true">▶</span>
+        {% if item.kind == 'playlist' %}<span class="mat-facade-tag">☰ {{ t('mat_kind_playlist') }}</span>{% endif %}
+      </button>
+      <p class="mat-offline" data-mat-offline hidden>📶 {{ t('mat_offline') }}</p>
+    </div>
+  {% endif %}
+  <div class="mat-body">
+    <div class="mat-badges">
+      <span class="mat-badge mat-badge-kind">{{ t('mat_kind_' ~ item.kind) }}</span>
+      <span class="mat-badge mat-badge-lang" title="{{ languages[item.lang] }}">{{ short_lang[item.lang] }}</span>
+      {% if item.official %}<span class="mat-badge mat-badge-official">✓ {{ t('mat_official') }}</span>{% endif %}
+      {% if item.free and not item.embed %}<span class="mat-badge mat-badge-free">{{ t('mat_free') }}</span>{% endif %}
+      {% if item.year %}<span class="mat-badge">{{ item.year }}</span>{% endif %}
+    </div>
+    <h3 class="mat-title">{{ item.title }}</h3>
+    <p class="mat-author">{{ item.author }}{% if item.source %} · <em>{{ item.source }}</em>{% endif %}</p>
+    {% if item.note and not compact %}<p class="mat-note">{{ tr(item.note) }}</p>{% endif %}
+    {% if item.episode_items and not compact %}
+      <details class="mat-episodes"{% if item.lang == lang %} open{% endif %}>
+        <summary>{{ t('mat_episodes', n=item.episode_items|length) }}</summary>
+        <ol>
+          {% for ep in item.episode_items %}
+            <li><button type="button" data-mat-episode data-embed="{{ ep.embed }}" data-thumb="{{ ep.thumb }}" data-title="{{ ep.title }}"{% if loop.first %} aria-current="true"{% endif %}>{{ ep.title }}</button></li>
+          {% endfor %}
+        </ol>
+      </details>
+    {% endif %}
+    <div class="mat-actions">
+      {% if item.link %}
+        <a class="mat-link" href="{{ item.link }}" target="_blank" rel="noopener noreferrer">{% if item.embed %}{{ t('mat_on_youtube') }}{% elif item.doi %}{{ t('mat_doi') }} · DOI {{ item.doi }}{% else %}{{ t('mat_open') }}{% endif %} ↗</a>
+      {% else %}
+        <span class="mat-link mat-link-none">📖 {{ t('mat_no_link') }}</span>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro deeper_block(items, heading) %}
+{% if items %}
+<section class="mat-deeper" aria-labelledby="mat-deeper-title">
+  <h2 id="mat-deeper-title" class="list-title">📚 {{ heading }}</h2>
+  <div class="mat-grid mat-grid-compact">
+    {% for item in items %}{{ material_card(item, compact=true) }}{% endfor %}
+  </div>
+  <a class="mat-all-link" href="{{ url_for('materials_page') }}">{{ t('mat_all_link') }}</a>
+</section>
+{% endif %}
+{% endmacro %}

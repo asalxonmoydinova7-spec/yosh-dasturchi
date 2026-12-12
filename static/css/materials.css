@@ -1,0 +1,85 @@
+/* Qōşimça materiallar: /<til>/qoshimcha-materiallar/ va dars oxiridagi “Çuqurroq ōrganiş” bloki */
+
+.mat-hero { margin-bottom: 22px; padding: 28px 30px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #4338ca 0%, #7c3aed 55%, #db2777 100%); box-shadow: var(--shadow); }
+.mat-hero .eyebrow { color: rgba(255, 255, 255, .85); }
+.mat-hero h1 { margin: 6px 0 8px; color: #fff; }
+.mat-hero .lead { max-width: 760px; margin: 0; color: rgba(255, 255, 255, .92); }
+.mat-stats { margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; list-style: none; }
+.mat-stats li { padding: 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, .16); font-size: 14px; }
+.mat-stats strong { font: 800 20px var(--font-head); }
+
+.mat-filters { margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.mat-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mat-filter-label { margin-right: 2px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.mat-chip { min-height: 34px; padding: 6px 13px; border: 1.5px solid var(--border); border-radius: 30px; background: var(--surface); color: var(--text); cursor: pointer; font: 600 13px var(--font); transition: border-color .15s ease, background .15s ease; }
+.mat-chip:hover { border-color: var(--accent); }
+.mat-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+.mat-jump { margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+.mat-jump a { padding: 6px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.mat-jump a:hover { border-color: var(--accent); color: var(--accent); }
+
+.mat-group { margin-top: 26px; scroll-margin-top: calc(var(--topbar) + 12px); }
+.mat-group-intro { margin: -4px 0 14px; color: var(--muted); }
+.mat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; align-items: start; }
+.mat-grid-text { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.mat-grid-compact { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.mat-empty { color: var(--muted); }
+
+.mat-card { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.mat-card[hidden] { display: none; }
+.mat-body { padding: 14px 16px 16px; display: flex; flex: 1; flex-direction: column; gap: 6px; }
+.mat-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.mat-badge { padding: 2px 8px; border-radius: 20px; background: var(--surface-2, var(--bg)); color: var(--muted); font-size: 11.5px; font-weight: 700; }
+.mat-badge-kind { background: var(--accent-soft); color: var(--accent); }
+.mat-badge-lang { font-family: var(--font-mono); }
+.mat-badge-official { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
+.mat-badge-free { background: color-mix(in srgb, var(--yellow) 22%, transparent); color: #9a6a00; }
+html[data-theme="dark"] .mat-badge-free { color: var(--yellow); }
+.mat-title { margin: 2px 0 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.mat-author { margin: 0; color: var(--muted); font-size: 13.5px; }
+.mat-author em { font-style: italic; }
+.mat-note { margin: 2px 0 0; font-size: 14px; }
+.mat-actions { margin-top: auto; padding-top: 6px; }
+.mat-link { font-size: 13.5px; font-weight: 700; overflow-wrap: anywhere; }
+.mat-link-none { color: var(--muted); font-weight: 600; }
+
+/* Video: avval muqova, bosilganda pleyer (youtube-nocookie.com) */
+.mat-player { position: relative; aspect-ratio: 16 / 9; background: #0f111b; }
+.mat-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mat-facade { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; overflow: hidden; background: linear-gradient(135deg, #1e1b4b, #4c1d95); cursor: pointer; }
+.mat-facade img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease, opacity .2s ease; }
+.mat-facade:hover img { transform: scale(1.03); opacity: .9; }
+.mat-facade-art { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255, 255, 255, .35); font-size: 64px; }
+.mat-play-icon { position: absolute; top: 50%; left: 50%; width: 62px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: rgba(220, 38, 38, .92); color: #fff; font-size: 20px; transform: translate(-50%, -50%); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); transition: transform .15s ease; }
+.mat-facade:hover .mat-play-icon, .mat-facade:focus-visible .mat-play-icon { transform: translate(-50%, -50%) scale(1.08); }
+.mat-facade:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.mat-facade-tag { position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 8px; background: rgba(0, 0, 0, .7); color: #fff; font-size: 12px; font-weight: 700; }
+.mat-offline { position: absolute; right: 8px; bottom: 8px; left: 8px; margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, .78); color: #fff; font-size: 13px; text-align: center; }
+.mat-offline[hidden] { display: none; }
+
+.mat-episodes { margin-top: 4px; border-top: 1px dashed var(--border); padding-top: 6px; }
+.mat-episodes summary { cursor: pointer; font-size: 13.5px; font-weight: 700; }
+.mat-episodes ol { max-height: 260px; margin: 6px 0 0; padding: 0 0 0 22px; overflow-y: auto; }
+.mat-episodes li { margin: 2px 0; font-size: 13.5px; }
+.mat-episodes button { padding: 3px 4px; border: 0; border-radius: 6px; background: none; color: var(--text); cursor: pointer; font: inherit; text-align: left; }
+.mat-episodes button:hover { color: var(--accent); }
+.mat-episodes button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+/* Dars / sinf sahifasidagi blok */
+.mat-deeper { margin: 26px 0 8px; padding: 18px; border: 1px solid var(--border); border-radius: 18px; background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+.mat-deeper .list-title { margin-top: 0; }
+.mat-compact .mat-body { padding: 10px 12px 12px; gap: 4px; }
+.mat-compact .mat-title { font-size: 14.5px; }
+.mat-compact .mat-author { font-size: 12.5px; }
+.mat-all-link { margin-top: 12px; display: inline-block; font-weight: 700; }
+.mat-copyright { margin-top: 28px; }
+
+@media (max-width: 640px) {
+  .mat-hero { padding: 22px 18px; border-radius: 18px; }
+  .mat-grid, .mat-grid-text, .mat-grid-compact { grid-template-columns: minmax(0, 1fr); }
+  .mat-chip { min-height: 40px; }
+}
+@media print {
+  .mat-player, .mat-filters, .mat-jump { display: none; }
+}

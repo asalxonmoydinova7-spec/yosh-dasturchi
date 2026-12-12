@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "partials/materials.html" import material_card with context %}
+{% block title %}{{ t('materials_title') }} — {{ tr(book.title) }}{% endblock %}
+{% block content %}
+<section class="mat-hero">
+  <span class="eyebrow">{{ t('materials_eyebrow') }}</span>
+  <h1>{{ t('materials_title') }}</h1>
+  <p class="lead">{{ t('materials_intro') }}</p>
+  <ul class="mat-stats">
+    <li><strong>{{ counts.videos }}</strong> {{ t('mat_stat_videos') }}</li>
+    <li><strong>{{ counts.books }}</strong> {{ t('mat_stat_books') }}</li>
+    <li><strong>{{ counts.research }}</strong> {{ t('mat_stat_research') }}</li>
+  </ul>
+</section>
+
+<div class="mat-filters" data-mat-filters hidden>
+  <div class="mat-filter" role="group" aria-label="{{ t('mat_filter_grade') }}">
+    <span class="mat-filter-label">{{ t('mat_filter_grade') }}</span>
+    <button type="button" class="mat-chip" data-mat-filter="grade" data-value="" aria-pressed="true">{{ t('mat_all') }}</button>
+    {% for band in ['1-4', '5-9', '10-11'] %}
+      <button type="button" class="mat-chip" data-mat-filter="grade" data-value="{{ band }}" aria-pressed="false">{{ t('mat_grade_band', band=band|replace('-', '–')) }}</button>
+    {% endfor %}
+  </div>
+  <div class="mat-filter" role="group" aria-label="{{ t('mat_filter_lang') }}">
+    <span class="mat-filter-label">{{ t('mat_filter_lang') }}</span>
+    <button type="button" class="mat-chip" data-mat-filter="lang" data-value="" aria-pressed="true">{{ t('mat_all') }}</button>
+    {% for code, name in languages.items() %}
+      <button type="button" class="mat-chip" data-mat-filter="lang" data-value="{{ code }}" aria-pressed="false">{{ name }}</button>
+    {% endfor %}
+  </div>
+</div>
+
+<nav class="mat-jump" aria-label="{{ t('materials_title') }}">
+  {% for group in groups %}<a href="#mat-{{ group.id }}">{{ group.icon }} {{ tr(group.title) }}</a>{% endfor %}
+</nav>
+
+{% for group in groups %}
+<section class="mat-group" id="mat-{{ group.id }}" data-mat-group>
+  <h2 class="list-title">{{ group.icon }} {{ tr(group.title) }}</h2>
+  <p class="mat-group-intro">{{ tr(group.intro) }}</p>
+  <div class="mat-grid{% if group.id != 'video' %} mat-grid-text{% endif %}">
+    {% for item in group['items'] %}{{ material_card(item) }}{% endfor %}
+  </div>
+  <p class="mat-empty" data-mat-empty hidden>{{ t('mat_empty') }}</p>
+</section>
+{% endfor %}
+
+<p class="callout callout-note mat-copyright" role="note">ℹ️ {{ t('mat_copyright') }}</p>
+{% endblock %}

@@ -16,6 +16,7 @@ import auth
 import community
 import config
 import exam
+import materials
 import progress
 import security
 import seo
@@ -272,6 +273,7 @@ def lesson_page(chapter_id, slug):
         previous=previous,
         following=following,
         game=GAMES_BY_SLUG.get(lesson.get("game")),
+        deeper=materials.for_lesson(lesson["key"], lang),
         current_chapter=chapter_id,
         translated=content_lang == lang,
     )
@@ -352,6 +354,7 @@ def grade_page(number):
         toc=toc,
         grade_lessons=lessons,
         grade_games=grade_games,
+        deeper=materials.for_grade(grade.get("level"), lang),
         previous_grade=number - 1 if number > 1 else None,
         next_grade=number + 1 if number < len(GRADES) else None,
     )
@@ -360,6 +363,12 @@ def grade_page(number):
 @app.get("/<lang>/fikrlar/")
 def reviews_page():
     return render_template("reviews.html")
+
+
+@app.get("/<lang>/qoshimcha-materiallar/")
+def materials_page():
+    """Qōşimça materiallar: video darslar, kitoblar, ōzbek va xorijiy olimlarning ilmiy işlari."""
+    return render_template("materials.html", groups=materials.page_groups(), counts=materials.counts())
 
 
 @app.get("/<lang>/maxfiylik/")
