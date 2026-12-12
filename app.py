@@ -298,7 +298,32 @@ def game_page(slug):
     if game is None:
         abort(404)
     related = [lesson for lesson in BOOK["lessons"] if lesson.get("game") == slug]
-    return render_template("game.html", game=game, related=related)
+    return render_template(
+        "game.html", game=game, related=related, next_topic=next_topic_for(game, related), next_game=next_game_for(game)
+    )
+
+
+def next_topic_for(game, related):
+    """Ōyin tugagach ōtiladigan mavzu: ōyinga bog‘langan oxirgi darsdan keyingisi,
+    bunday dars bōlmasa — ōyin bōlimidan keyingi bōlimning birinçi darsi."""
+    lessons = BOOK["lessons"]
+    if related:
+        position = related[-1]["index"] + 1
+        return lessons[position] if position < len(lessons) else None
+    chapters = BOOK["chapters"]
+    ids = [chapter["id"] for chapter in chapters]
+    if game["chapter"] in ids:
+        for chapter in chapters[ids.index(game["chapter"]) + 1:]:
+            if chapter["lesson_list"]:
+                return chapter["lesson_list"][0]
+    return None
+
+
+def next_game_for(game):
+    """Katalogdagi keyingi ōyin (oxirgisidan keyin — birinçisi)."""
+    position = GAMES.index(game)
+    following = GAMES[(position + 1) % len(GAMES)]
+    return following if following is not game else None
 
 
 @app.get("/<lang>/sinflar/")

@@ -130,7 +130,8 @@
     const local = snapshot();
     if (meta && meta.uid === userId) {
       // Şu qurilma avval şu akkaunt bilan sinxronlangan
-      if (server.updated_at > (meta.at || 0)) apply(server.data);
+      // (qayta kirişda ham: qurilmadagi yuborilmay qolgan natijalar yōqolmaydi)
+      if (server.updated_at > (meta.at || 0)) apply(merge(local, server.data));
     } else if (meta && meta.uid !== userId) {
       // Boşqa akkaunt ma’lumotlari qolib ketgan — ular aralaşmasin, faqat serverdagisi olinadi
       apply(server.data);

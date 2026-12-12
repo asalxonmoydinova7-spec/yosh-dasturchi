@@ -125,6 +125,10 @@ GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 # Saytni faqat kirgan foydalanuvçilar kōradi (Telegram yoki Google). Kiriş usullari sozlanmagan bōlsa,
 # heç kim qulflanib qolmasligi uçun avtomatik ōçadi. Ōçiriş: LOGIN_REQUIRED=0
 LOGIN_REQUIRED = _env_flag("LOGIN_REQUIRED", True)
+# Har bir yangi taşrifda kiriş oynasi (Telegram / Google) qayta çiqadi: brauzer yopilganda yoki şunça daqiqa
+# heç bir sahifa oçilmasa, kiriş tugaydi. Ōquvçi natijalari akkauntda qoladi va qayta kirganda tiklanadi.
+# 0 — faqat brauzer yopilganda tugaydi.
+LOGIN_IDLE_MINUTES = int(os.environ.get("LOGIN_IDLE_MINUTES", "30") or 0)
 # Qidiruv botlari (Google, Bing, Yandex) DNS orqali tekşirilib, sahifa mazmunini kirişsiz kōradi —
 # sayt qidiruvda topiladi (seo.py). Ōçiriş: SEO_CRAWLERS=0
 SEO_CRAWLERS = _env_flag("SEO_CRAWLERS", True)

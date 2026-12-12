@@ -10,7 +10,11 @@
     <p class="lead">{{ tr(game.description) }}</p>
   </div>
 </header>
-<section class="game-shell" data-game="{{ game.slug }}" data-game-levels="{{ game.levels }}" aria-live="polite">
+<section class="game-shell" data-game="{{ game.slug }}" data-game-levels="{{ game.levels }}"
+  data-hub-url="{{ url_for('games_hub') }}"
+  {% if next_topic %}data-next-topic-url="{{ lesson_url(next_topic) }}" data-next-topic-title="{{ next_topic.number ~ ' ' if next_topic.number }}{{ tr(next_topic.title) }}"{% endif %}
+  {% if next_game %}data-next-game-url="{{ url_for('game_page', slug=next_game.slug) }}" data-next-game-title="{{ next_game.icon }} {{ tr(next_game.title) }}"{% endif %}
+  aria-live="polite">
   <noscript><p class="callout callout-warning">{{ t('noscript') }}</p></noscript>
 </section>
 {% if related %}

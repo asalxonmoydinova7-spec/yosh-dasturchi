@@ -16,7 +16,7 @@
     uz: {
       level: "Daraja", locked: "Avval oldingi darajani bajaring", next: "Keyingi daraja →", retry: "Qayta ōynaş",
       great: "Ajoyib!", good: "Yaxşi!", ok: "Bajarildi!", allDone: "Barça darajalar bajarildi! 🎉",
-      levelDone: "{n}-daraja bajarildi", toHub: "Ōyinlar rōyxati", continue: "Davom etiş ★",
+      levelDone: "{n}-daraja bajarildi", toHub: "Ōyinlar rōyxati", nextTopic: "Keyingi mavzu: {name} →", nextGame: "Keyingi ōyin: {name} →", continue: "Davom etiş ★",
       run: "Işga tuşiriş", reset: "Qaytadan", clear: "Tozalaş", undo: "Oxirgisini ōçiriş",
       // robot
       forward: "Oldinga", left: "Çapga buril", right: "Ōngga buril", repeat: "Takrorla", end: "Sikl oxiri",
@@ -50,7 +50,7 @@
     ru: {
       level: "Уровень", locked: "Сначала пройдите предыдущий уровень", next: "Следующий уровень →", retry: "Сыграть ещё",
       great: "Отлично!", good: "Хорошо!", ok: "Пройдено!", allDone: "Все уровни пройдены! 🎉",
-      levelDone: "Уровень {n} пройден", toHub: "Список игр", continue: "Продолжить ★",
+      levelDone: "Уровень {n} пройден", toHub: "Список игр", nextTopic: "Следующая тема: {name} →", nextGame: "Следующая игра: {name} →", continue: "Продолжить ★",
       run: "Запустить", reset: "Сначала", clear: "Очистить", undo: "Удалить последнее",
       forward: "Вперёд", left: "Налево", right: "Направо", repeat: "Повторить", end: "Конец цикла",
       times: "раз", program: "Программа", pyCode: "Код на Python", blocks: "Блоки", maxBlocks: "не более {n} блоков",
@@ -79,7 +79,7 @@
     en: {
       level: "Level", locked: "Finish the previous level first", next: "Next level →", retry: "Play again",
       great: "Excellent!", good: "Good job!", ok: "Done!", allDone: "All levels complete! 🎉",
-      levelDone: "Level {n} complete", toHub: "All games", continue: "Continue ★",
+      levelDone: "Level {n} complete", toHub: "All games", nextTopic: "Next topic: {name} →", nextGame: "Next game: {name} →", continue: "Continue ★",
       run: "Run", reset: "Reset", clear: "Clear", undo: "Remove last",
       forward: "Forward", left: "Turn left", right: "Turn right", repeat: "Repeat", end: "End loop",
       times: "times", program: "Program", pyCode: "Python code", blocks: "Blocks", maxBlocks: "at most {n} blocks",
@@ -227,9 +227,19 @@
       actions.append(next);
       setTimeout(() => next.focus(), 50);
     } else if (stars > 0) {
-      const hub = el("a", "button button-primary", t("toHub"));
-      hub.href = "/oyinlar/";
-      actions.append(hub);
+      // Ōyin tugadi — keyingi mavzu yoki keyingi ōyinga ōtiş (manzillar serverdan, til prefiksi bilan)
+      const links = [
+        [shell.dataset.nextTopicUrl, t("nextTopic", { name: shell.dataset.nextTopicTitle || "" })],
+        [shell.dataset.nextGameUrl, t("nextGame", { name: shell.dataset.nextGameTitle || "" })],
+        [shell.dataset.hubUrl || `/${LANG}/oyinlar/`, t("toHub")],
+      ].filter(([href]) => href);
+      links.forEach(([href, label], i) => {
+        const link = el("a", i === 0 ? "button button-primary" : "button button-secondary", label);
+        link.href = href;
+        actions.append(link);
+      });
+      const first = actions.querySelector("a");
+      if (first) setTimeout(() => first.focus(), 50);
     }
     card.append(actions);
     result.append(card);

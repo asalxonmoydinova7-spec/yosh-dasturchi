@@ -164,6 +164,26 @@ class LoginGateTests(SecurityTestCase):
         self.post("/auth/logout")
         self.assertIn("data-auth-gate", self.client.get("/uz/").get_data(as_text=True))
 
+    def test_login_is_asked_again_on_a_new_visit_and_progress_stays(self):
+        app.app.config["LOGIN_IDLE_MINUTES"] = 30
+        self.post("/auth/telegram", {"telegram": widget_payload(id=777)})
+        self.assertEqual(self.post("/api/progress", {"data": {"stars": {"robot": [3]}}}).status_code, 200)
+        cookie = self.client.get_cookie("yd-session")
+        self.assertIsNone(cookie.expires)  # brauzer yopilganda kiriş tugaydi
+        with self.client.session_transaction() as sess:
+            sess["seen"] = int(time.time()) - 31 * 60  # 31 daqiqa heç narsa oçilmadi
+        self.assertIn("data-auth-gate", self.client.get("/uz/").get_data(as_text=True))
+        self.post("/auth/telegram", {"telegram": widget_payload(id=777)})
+        self.assertNotIn("data-auth-gate", self.client.get("/uz/").get_data(as_text=True))
+        self.assertEqual(self.client.get("/api/progress").get_json()["data"]["stars"]["robot"][0], 3)
+
+    def test_finished_game_links_to_next_topic_and_game(self):
+        self.post("/auth/telegram", {"telegram": widget_payload()})
+        html = self.client.get("/ru/oyinlar/parsons/").get_data(as_text=True)
+        self.assertIn('data-hub-url="/ru/oyinlar/"', html)
+        self.assertRegex(html, r'data-next-topic-url="/ru/kitob/[^"]+/"')
+        self.assertIn('data-next-game-url="/ru/oyinlar/types/"', html)
+
     def test_gate_is_off_when_no_login_method_works(self):
         app.app.config.update(BOT_TOKEN="", GOOGLE_CLIENT_ID="")
         self.assertNotIn("data-auth-gate", self.client.get("/uz/").get_data(as_text=True))

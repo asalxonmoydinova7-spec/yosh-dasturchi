@@ -85,12 +85,30 @@ def error(code, status=400):
 
 
 # ---------------------------------------------------------------- foydalanuvçi va sessiya
+def _session_alive():
+    """Kiriş faqat şu taşrif uçun: brauzer yopilsa yoki LOGIN_IDLE_MINUTES davomida sahifa oçilmasa,
+    sayt qayta oçilganda yana Telegram / Google tanlaş oynasi çiqadi."""
+    idle = current_app.config.get("LOGIN_IDLE_MINUTES", config.LOGIN_IDLE_MINUTES)
+    now = time.time()
+    seen = session.get("seen")
+    if idle and (not isinstance(seen, (int, float)) or now - seen > idle * 60):
+        return False
+    if not isinstance(seen, (int, float)) or now - seen > 60:  # cookie har sōrovda emas, daqiqada bir yangilanadi
+        session["seen"] = int(now)
+    return True
+
+
 def current_user():
     """Joriy foydalanuvçi (users qatori) yoki None — sōrov davomida bir marta ōqiladi."""
     if "yd_user" in g:
         return g.yd_user
     user = None
     uid = session.get("uid")
+    if isinstance(uid, int) and not _session_alive():
+        # Yangi taşrif: uzoq vaqt faollik bōlmadi — qayta kiriş sōraladi (natijalar akkauntda saqlanadi)
+        session.pop("uid", None)
+        session.pop("seen", None)
+        uid = None
     if isinstance(uid, int):
         user = community.get_db().execute(
             "SELECT id, auth_provider, provider_id, full_name, avatar_url FROM users WHERE id = ?", (uid,)
@@ -140,8 +158,9 @@ def upsert_user(provider, provider_id, full_name, avatar_url):
 def login(user):
     """Sessiya fiksatsiyasiga qarşi: eski sessiya tōliq tozalanadi, yangi CSRF token beriladi."""
     session.clear()
-    session.permanent = True
+    session.permanent = False  # brauzer yopilganda kiriş ham tugaydi — keyingi safar yana kiriş oynasi
     session["uid"] = int(user["id"])
+    session["seen"] = int(time.time())
     security.rotate_csrf()
     g.yd_user = user
 
@@ -445,6 +464,7 @@ def require_login():
 
 def init_app(app):
     app.config.setdefault("LOGIN_REQUIRED", config.LOGIN_REQUIRED)
+    app.config.setdefault("LOGIN_IDLE_MINUTES", config.LOGIN_IDLE_MINUTES)
     app.before_request(require_login)
 
     @app.context_processor
