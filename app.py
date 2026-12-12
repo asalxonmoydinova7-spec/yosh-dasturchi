@@ -329,6 +329,12 @@ def reviews_page():
     return render_template("reviews.html")
 
 
+@app.get("/<lang>/maxfiylik/")
+def privacy_page():
+    """Maxfiylik siyosati (Google OAuth nashr qiliş uçun ham talab qilinadi)."""
+    return render_template("privacy.html")
+
+
 @app.get("/<lang>/qidiruv/")
 def search_page():
     return render_template("search.html")

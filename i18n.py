@@ -191,6 +191,7 @@ UI = {
         "login_ok": "Xuş kelibsiz, {name}!",
         "login_error": "Kiriş amalga oşmadi. Qaytadan urinib kōring.",
         "logout": "Çiqiş",
+        "privacy": "Maxfiylik siyosati",
         "logged_out": "Siz tizimdan çiqdingiz.",
     },
     "ru": {
@@ -375,6 +376,7 @@ UI = {
         "login_ok": "Добро пожаловать, {name}!",
         "login_error": "Не удалось войти. Попробуйте ещё раз.",
         "logout": "Выйти",
+        "privacy": "Политика конфиденциальности",
         "logged_out": "Вы вышли из аккаунта.",
     },
     "en": {
@@ -559,6 +561,7 @@ UI = {
         "login_ok": "Welcome, {name}!",
         "login_error": "Sign-in failed. Please try again.",
         "logout": "Sign out",
+        "privacy": "Privacy Policy",
         "logged_out": "You have signed out.",
     },
 }

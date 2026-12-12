@@ -118,6 +118,17 @@ class HeaderTests(SecurityTestCase):
         self.assertNotIn("HttpOnly", csrf_cookie)
 
 
+class PrivacyPageTests(SecurityTestCase):
+    def test_privacy_page_in_every_language(self):
+        headings = {"uz": "Maxfiylik siyosati", "ru": "Политика конфиденциальности", "en": "Privacy Policy"}
+        for lang, heading in headings.items():
+            with self.subTest(lang=lang):
+                response = self.client.get(f"/{lang}/maxfiylik/")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(f"<h1>{heading}</h1>", response.get_data(as_text=True))
+        self.assertIn('href="/uz/maxfiylik/"', self.client.get("/uz/").get_data(as_text=True))
+
+
 class CsrfTests(SecurityTestCase):
     def test_post_without_token_is_rejected(self):
         self.client.get("/uz/")
