@@ -37,6 +37,8 @@ class CsrfClient(FlaskClient):
 app.app.test_client_class = CsrfClient
 # Testlar ketma-ket kōp sōrov yuboradi — IP limiti alohida testda tekşiriladi
 app.app.config["RATELIMIT_ENABLED"] = False
+# Sayt mazmuni testlari kirişsiz; majburiy kiriş test_security.py’da alohida tekşiriladi
+app.app.config["LOGIN_REQUIRED"] = False
 
 
 class LanguageTests(unittest.TestCase):

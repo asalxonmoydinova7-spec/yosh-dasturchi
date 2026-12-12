@@ -92,7 +92,14 @@
     return info;
   }
 
+  const gate = document.body.hasAttribute("data-auth-gate");
+
   function signedIn(data) {
+    if (gate) {
+      // Kiriş sahifasi: endi şu manzildagi haqiqiy sahifa oçiladi
+      location.replace(here());
+      return;
+    }
     info.user = data.user;
     render();
     modal.open && modal.close();
@@ -206,6 +213,7 @@
   // ------------------------------------------------------------ oyna va çiqiş
   function open() {
     status.textContent = "";
+    if (gate) return;  // kiriş sahifasida tugmalar doim kōrinib turadi
     if (info.providers && info.providers.telegram && !useRedirect()) loadTelegram().catch(() => {});  // popup darhol oçilsin
     if (typeof modal.showModal === "function") modal.showModal();
     else modal.setAttribute("open", "");
@@ -222,9 +230,14 @@
     try {
       await post("/auth/logout");
     } catch { /* baribir mehmon holatiga qaytamiz */ }
-    info.user = null;
-    render();
-    toast(tx("logged_out"));
+    // Oflayn saqlangan sahifalar ham ōçiriladi — çiqqandan keyin ular kōrinmasin
+    try {
+      if (window.caches) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((key) => key.endsWith("-pages")).map((key) => caches.delete(key)));
+      }
+    } catch { /* — */ }
+    location.reload();
   });
 
   window.YDAuth = { open, reload: load, user: () => info.user };

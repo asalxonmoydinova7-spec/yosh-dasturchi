@@ -1,6 +1,7 @@
-"""Ixtiyoriy kiriş: Telegram (Login Widget yoki WebApp initData) va Google (OAuth 2.0).
+"""Kiriş: Telegram (Login Widget yoki WebApp initData) va Google (OAuth 2.0).
 
-Saytni kirmasdan ham (mehmon sifatida) tōliq ōqiş mumkin. Kirgan foydalanuvçi bitta “users” jadvalida
+Standart: saytni faqat kirgan foydalanuvçi kōradi (LOGIN_REQUIRED). Kirmaganlarga faqat ikki usulli
+kiriş sahifasi (templates/login.html) kōrsatiladi. Kirgan foydalanuvçi bitta “users” jadvalida
 saqlanadi (auth_provider + provider_id), sessiya esa imzolangan HttpOnly, SameSite=Lax cookie’da.
 
 Manzillar:
@@ -406,7 +407,40 @@ def logout():
     return jsonify({"ok": True})
 
 
+# ---------------------------------------------------------------- majburiy kiriş
+# Kirmasdan ham oçiladigan manzillar: kiriş, sayt fayllari, Render tekşiruvi, PWA, maxfiylik siyosati
+# (Google OAuth talab qiladi) va sertifikatni QR-kod orqali tekşiriş.
+PUBLIC_ENDPOINTS = frozenset({
+    "static", "root", "health", "web_manifest", "service_worker", "favicon", "privacy_page",
+    "certificate_lookup", "certificate_page", "certificate_short", "certificate_svg",
+})
+
+
+def login_required_now():
+    if not current_app.config.get("LOGIN_REQUIRED", True):
+        return False
+    # Birorta kiriş usuli işlamasa, sayt heç kimga oçilmay qolmasligi uçun qulf qōyilmaydi
+    return bool(bot_id()) or google_enabled()
+
+
+def require_login():
+    endpoint = request.endpoint
+    if endpoint is None or endpoint in PUBLIC_ENDPOINTS or endpoint.startswith("auth."):
+        return None
+    if not login_required_now() or current_user() is not None:
+        return None
+    if request.path.startswith("/api/") or request.path.endswith(".json"):
+        return jsonify({"ok": False, "error": "login_required"}), 401
+    from flask import render_template
+
+    response = current_app.make_response(render_template("login.html"))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def init_app(app):
+    app.config.setdefault("LOGIN_REQUIRED", config.LOGIN_REQUIRED)
+    app.before_request(require_login)
     app.config.setdefault("TELEGRAM_BOT_USERNAME", config.TELEGRAM_BOT_USERNAME)
     app.config.setdefault("TELEGRAM_AUTH_MAX_AGE", config.TELEGRAM_AUTH_MAX_AGE)
     app.config.setdefault("GOOGLE_CLIENT_ID", config.GOOGLE_CLIENT_ID)

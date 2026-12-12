@@ -191,6 +191,7 @@ UI = {
         "login_error": "Kiriş amalga oşmadi. Qaytadan urinib kōring.",
         "logout": "Çiqiş",
         "privacy": "Maxfiylik siyosati",
+        "gate_intro": "Saytdan foydalaniş uçun Telegram yoki Google orqali kiring. Parol kerak emas.",
         "logged_out": "Siz tizimdan çiqdingiz.",
     },
     "ru": {
@@ -375,6 +376,7 @@ UI = {
         "login_error": "Не удалось войти. Попробуйте ещё раз.",
         "logout": "Выйти",
         "privacy": "Политика конфиденциальности",
+        "gate_intro": "Чтобы пользоваться сайтом, войдите через Telegram или Google. Пароль не нужен.",
         "logged_out": "Вы вышли из аккаунта.",
     },
     "en": {
@@ -559,6 +561,7 @@ UI = {
         "login_error": "Sign-in failed. Please try again.",
         "logout": "Sign out",
         "privacy": "Privacy Policy",
+        "gate_intro": "Sign in with Telegram or Google to use the site. No password needed.",
         "logged_out": "You have signed out.",
     },
 }

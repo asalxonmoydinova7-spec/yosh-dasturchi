@@ -184,3 +184,16 @@ a.review-target:hover { text-decoration: underline; }
   .btn-login span:last-child, .auth-name { display: none; }
   .auth-user { cursor: default; }
 }
+
+/* ============================================================ Kiriş sahifasi (majburiy kiriş) */
+.login-gate { min-height: 100vh; min-height: 100dvh; margin: 0; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(1200px 600px at 50% -10%, rgba(var(--accent-rgb, 79, 70, 229), .18), transparent 60%), var(--bg); }
+.gate-card { width: min(420px, 100%); display: grid; gap: 18px; }
+.gate-brand { text-align: center; }
+.gate-brand img { display: block; margin: 0 auto 10px; }
+.gate-brand h1 { margin: 0 0 6px; font-family: Nunito, Inter, system-ui, sans-serif; font-size: 30px; }
+.gate-brand p { margin: 0; }
+.gate-body { padding: 22px 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: 0 20px 60px rgba(0, 0, 0, .12); }
+.gate-body h2 { margin: 0; font-size: 20px; }
+.gate-langs { display: flex; justify-content: center; gap: 14px; font-size: 14px; }
+.gate-langs a { color: var(--muted, inherit); text-decoration: none; }
+.gate-langs a[aria-current] { color: var(--accent); font-weight: 600; }

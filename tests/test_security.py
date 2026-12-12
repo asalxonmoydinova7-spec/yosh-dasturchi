@@ -61,7 +61,7 @@ class SecurityTestCase(unittest.TestCase):
             TESTING=True, DATABASE=str(Path(self.tmp.name) / "sec.db"), DATABASE_URL="",
             POST_INTERVAL=0, BOT_TOKEN=TOKEN, ADMIN_CHAT_ID="", TELEGRAM_BOT_USERNAME="test_bot",
             GOOGLE_CLIENT_ID="client-123.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET="secret",
-            SITE_URL="", CSRF_ENABLED=True, RATELIMIT_ENABLED=False,
+            SITE_URL="", CSRF_ENABLED=True, RATELIMIT_ENABLED=False, LOGIN_REQUIRED=False,
         )
         security.limiter.reset()
         # Oddiy klient: CSRF token avtomatik qōşilmaydi (test_app.py’dagi CsrfClient’dan farqli)
@@ -127,6 +127,46 @@ class PrivacyPageTests(SecurityTestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(f"<h1>{heading}</h1>", response.get_data(as_text=True))
         self.assertIn('href="/uz/maxfiylik/"', self.client.get("/uz/").get_data(as_text=True))
+
+
+class LoginGateTests(SecurityTestCase):
+    def setUp(self):
+        super().setUp()
+        app.app.config["LOGIN_REQUIRED"] = True
+
+    def test_guest_sees_only_the_login_page(self):
+        for path in ("/uz/", "/ru/kitob/", "/en/imtihon/", "/uz/qidiruv.json"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                if path.endswith(".json"):
+                    self.assertEqual(response.status_code, 401)
+                    continue
+                html = response.get_data(as_text=True)
+                self.assertIn("data-auth-gate", html)
+                self.assertNotIn('class="top-nav"', html)
+                self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(self.post("/api/reviews", {"target": "site", "rating": 5, "kind": "praise", "text": "salom"}).status_code, 401)
+        self.assertEqual(self.client.get("/api/stats").status_code, 401)
+
+    def test_public_pages_stay_open(self):
+        for path in ("/healthz", "/uz/maxfiylik/", "/manifest.json", "/auth/me", "/static/js/auth.js"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                if not path.startswith("/static/"):
+                    self.assertNotIn(b"data-auth-gate", response.get_data())
+
+    def test_site_opens_after_login(self):
+        self.post("/auth/telegram", {"telegram": widget_payload()})
+        html = self.client.get("/uz/").get_data(as_text=True)
+        self.assertNotIn("data-auth-gate", html)
+        self.assertIn('class="top-nav"', html)
+        self.post("/auth/logout")
+        self.assertIn("data-auth-gate", self.client.get("/uz/").get_data(as_text=True))
+
+    def test_gate_is_off_when_no_login_method_works(self):
+        app.app.config.update(BOT_TOKEN="", GOOGLE_CLIENT_ID="")
+        self.assertNotIn("data-auth-gate", self.client.get("/uz/").get_data(as_text=True))
 
 
 class CsrfTests(SecurityTestCase):

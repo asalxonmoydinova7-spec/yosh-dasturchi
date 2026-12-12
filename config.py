@@ -122,6 +122,10 @@ TELEGRAM_AUTH_MAX_AGE = int(os.environ.get("TELEGRAM_AUTH_MAX_AGE", "86400") or 
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 
+# Saytni faqat kirgan foydalanuvçilar kōradi (Telegram yoki Google). Kiriş usullari sozlanmagan bōlsa,
+# heç kim qulflanib qolmasligi uçun avtomatik ōçadi. Ōçiriş: LOGIN_REQUIRED=0
+LOGIN_REQUIRED = _env_flag("LOGIN_REQUIRED", True)
+
 # Bitta IP’dan daqiqasiga ruxsat etilgan sōrovlar (DDoS va spamga qarşi).
 # Imtihon uçun limit kattaroq: bitta maktab sinfi (30 ōquvçi) odatda bitta IP ortida bōladi.
 RATE_LIMIT_AUTH = int(os.environ.get("RATE_LIMIT_AUTH", "15") or 15)
