@@ -178,7 +178,6 @@ a.review-target:hover { text-decoration: underline; }
 .auth-provider:hover, .auth-provider:focus-visible { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
 .auth-telegram { background: #229ed9; border-color: #229ed9; color: #fff; }
 .auth-google { background: #fff; color: #1f1f1f; }
-.auth-guest { width: 100%; }
 .auth-privacy { font-size: 13px; }
 @media (max-width: 720px) {
   .btn-login { padding: 6px 10px; }

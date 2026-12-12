@@ -1,6 +1,8 @@
 /* Yoş dasturçi — ixtiyoriy kiriş: Telegram va Google.
    - Sahifa HTML’i hamma uçun bir xil; kiriş holati /auth/me orqali çiziladi.
-   - Telegram: Telegram.Login.auth (rasmiy telegram-widget.js) → /auth/telegram (serverda HMAC-SHA256 imzo tekşiriladi).
+   - Telegram: kompyuterda — Telegram.Login.auth (popup oyna); telefonda va Telegram ičidagi brauzerda — oauth.telegram.org
+     sahifasiga ōtiş, Telegram şu sahifaga #tgAuthResult=... bilan qaytaradi. Ikkala holda ham ma’lumot
+     /auth/telegram ga yuboriladi va serverda HMAC-SHA256 imzo tekşiriladi.
    - Telegram Mini App ičida oçilsa: URL’dagi tgWebAppData (initData) avtomatik yuboriladi.
    - Google: /auth/google → Google → /auth/google/callback → şu sahifaga qaytadi.
    Foydalanuvçi ismi va rasmi faqat textContent / img.src orqali qōyiladi (XSS’ga qarşi). */
@@ -14,6 +16,7 @@
   const toast = (message) => (window.ydToast ? window.ydToast(message) : null);
   const csrf = () => (typeof YD.csrf === "function" ? YD.csrf() : "");
   const TELEGRAM_WIDGET = "https://telegram.org/js/telegram-widget.js?22";
+  const TELEGRAM_OAUTH = "https://oauth.telegram.org/auth";
 
   const slot = $("[data-auth-slot]");
   const modal = $("[data-auth-modal]");
@@ -116,8 +119,61 @@
     return widgetPromise;
   }
 
+  // Telefon, planşet va Telegram ičidagi brauzer: popup oyna natijani qaytara olmaydi — şu sahifa orqali kirişiladi
+  function useRedirect() {
+    return Boolean(window.TelegramWebviewProxy) || /Telegram/i.test(navigator.userAgent)
+      || window.matchMedia("(pointer: coarse)").matches;
+  }
+
+  function telegramRedirect() {
+    const back = location.href.split("#")[0];
+    const params = new URLSearchParams({
+      bot_id: String(info.telegram_bot_id),
+      origin: location.origin,
+      lang: YD.lang || "uz",
+      return_to: back,
+    });
+    location.href = `${TELEGRAM_OAUTH}?${params}`;
+  }
+
+  // oauth.telegram.org qaytargan natija: #tgAuthResult=<base64(JSON)>
+  function readTelegramResult() {
+    const match = location.hash.match(/[#&]tgAuthResult=([^&]*)/);
+    if (!match) return null;
+    history.replaceState(null, "", here());
+    try {
+      let encoded = decodeURIComponent(match[1]).replace(/-/g, "+").replace(/_/g, "/");
+      encoded += "=".repeat((4 - (encoded.length % 4)) % 4);
+      const bytes = Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      return data && typeof data === "object" && data.hash ? data : false;
+    } catch {
+      return false;
+    }
+  }
+
+  async function telegramReturn() {
+    const data = readTelegramResult();
+    if (data === null) return;
+    if (data === false) {
+      open();
+      fail();
+      return;
+    }
+    try {
+      signedIn(await post("/auth/telegram", { telegram: data }));
+    } catch {
+      open();
+      fail();
+    }
+  }
+
   telegramButton.addEventListener("click", async () => {
     status.textContent = "";
+    if (useRedirect()) {
+      telegramRedirect();
+      return;
+    }
     try {
       await loadTelegram();
     } catch {
@@ -150,7 +206,7 @@
   // ------------------------------------------------------------ oyna va çiqiş
   function open() {
     status.textContent = "";
-    if (info.providers && info.providers.telegram) loadTelegram().catch(() => {});  // popup bosilganda darhol oçilsin
+    if (info.providers && info.providers.telegram && !useRedirect()) loadTelegram().catch(() => {});  // popup darhol oçilsin
     if (typeof modal.showModal === "function") modal.showModal();
     else modal.setAttribute("open", "");
   }
@@ -180,6 +236,7 @@
       open();
       fail();
     }
+    telegramReturn();
     telegramWebApp();
   });
 })();
