@@ -25,6 +25,17 @@ python tools/update_report.py --title "Bosqich / funksiya nomi" \
 - Hujjat Word’da ochiq bo‘lsa, skript yozolmaydi — foydalanuvchidan faylni yopishni so‘rang.
 - Yozuv qo‘shilmay qolgan commit’lar bo‘lsa: `python tools/update_report.py --from-git`.
 
+## Majburiy qoida: har bir o‘zgarishni saqlash (commit + joylash)
+
+Har bir o‘zgartirish yoki yangi funksiya tugagach, foydalanuvchidan qayta so‘ramasdan quyidagi tartibda saqlanadi:
+
+1. `python -m pytest -q tests` — testlar o‘tishi shart (o‘tmasa: avval tuzatiladi, push qilinmaydi).
+2. `python tools/update_report.py ...` — Loyiha_Hisoboti.docx ga yozuv (yuqoridagi qoida).
+3. `git add <faqat shu ishga tegishli fayllar>` → `git commit` → `git push origin main`.
+   Render `main` ni avtomatik joylaydi; joylangach sayt (`/healthz`, yangi fayllar) tekshiriladi.
+
+`.env`, maxfiy kalitlar va ishga aloqasi yo‘q fayllar commit qilinmaydi.
+
 ## Loyiha haqida qisqacha
 
 - Server: Flask (`app.py`), kirish — `auth.py` (Telegram, Google OAuth 2.0; kirish majburiy, har tashrifda
