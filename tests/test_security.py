@@ -169,6 +169,107 @@ class LoginGateTests(SecurityTestCase):
         self.assertNotIn("data-auth-gate", self.client.get("/uz/").get_data(as_text=True))
 
 
+class ProgressTests(SecurityTestCase):
+    def login(self, user_id=4242):
+        self.post("/auth/telegram", {"telegram": widget_payload(id=user_id)})
+
+    def test_requires_login(self):
+        self.assertEqual(self.client.get("/api/progress").status_code, 401)
+        self.assertEqual(self.post("/api/progress", {"data": {}}).status_code, 401)
+
+    def test_saved_and_restored_on_another_device(self):
+        self.login()
+        lesson = app.BOOK["lessons"][3]["key"]
+        data = {
+            "done": [lesson, lesson, "yoq/dars", 5],
+            "stars": {"robot": [3, 2, 9, "x"], "yoq-oyin": [3]},
+            "settings": {"theme": "dark", "code_lang": "python", "look": {"zoom": 1.2, "bg": "#000000", "accent": "red"}},
+            "last": {"path": "/uz/kitob/04-sikllar/for-sikli/", "title": "<b>for</b> sikli", "scroll": 0.4, "at": 1765000000},
+            "boşqa": "kerak emas",
+        }
+        self.assertEqual(self.post("/api/progress", {"data": data}).status_code, 200)
+        # Boşqa qurilma: yangi brauzer, xuddi şu akkaunt
+        other = FlaskClient(app.app, app.app.response_class, use_cookies=True)
+        other.get("/uz/")
+        other.post("/auth/telegram", json={"telegram": widget_payload()},
+                   headers={"X-CSRF-Token": other.get_cookie("yd-csrf").value})
+        saved = other.get("/api/progress").get_json()
+        self.assertGreater(saved["updated_at"], 0)
+        self.assertEqual(saved["data"], {
+            "done": [lesson],
+            "stars": {"robot": [3, 2, 0, 0]},  # 9 va "x" — notōḡri, 0 bōladi
+            "settings": {"theme": "dark", "code_lang": "python", "look": {"zoom": 1.2, "bg": "#000000"}},
+            "last": {"path": "/uz/kitob/04-sikllar/for-sikli/", "title": "for sikli", "scroll": 0.4, "at": 1765000000},
+        })
+
+    def test_users_do_not_see_each_other(self):
+        self.login(1)
+        self.post("/api/progress", {"data": {"done": [app.BOOK["lessons"][0]["key"]]}})
+        self.post("/auth/logout")
+        self.login(2)
+        self.assertEqual(self.client.get("/api/progress").get_json()["data"]["done"], [])
+
+    def test_unsafe_last_path_is_dropped(self):
+        self.login()
+        for path in ("//evil.com", "https://evil.com/", "/api/progress", "javascript:alert(1)"):
+            self.post("/api/progress", {"data": {"last": {"path": path, "title": "x", "at": 1}}})
+            self.assertIsNone(self.client.get("/api/progress").get_json()["data"]["last"], path)
+
+
+class SeoTests(SecurityTestCase):
+    GOOGLEBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+
+    def setUp(self):
+        super().setUp()
+        import seo
+        self.seo = seo
+        seo.clear_cache()
+        app.app.config["LOGIN_REQUIRED"] = True
+        self.original = (seo.socket.gethostbyaddr, seo.socket.getaddrinfo)
+        self.host = "crawl-66-249-66-1.googlebot.com"
+        seo.socket.gethostbyaddr = lambda ip: (self.host, [], [ip])
+        seo.socket.getaddrinfo = lambda host, port: [(2, 1, 6, "", ("127.0.0.1", 0))]
+
+    def tearDown(self):
+        self.seo.socket.gethostbyaddr, self.seo.socket.getaddrinfo = self.original
+        self.seo.clear_cache()
+        super().tearDown()
+
+    def test_verified_googlebot_sees_content_with_paywall_markup(self):
+        html = self.client.get("/uz/kitob/", headers={"User-Agent": self.GOOGLEBOT}).get_data(as_text=True)
+        self.assertNotIn("data-auth-gate", html)
+        self.assertIn('class="top-nav"', html)
+        data = json.loads(re.search(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', html, re.S).group(1))
+        self.assertIs(data["isAccessibleForFree"], False)
+        self.assertEqual(data["hasPart"]["cssSelector"], "#main")
+
+    def test_fake_googlebot_gets_login_page(self):
+        self.host = "evil.example.com"  # teskari DNS Google’ga tegişli emas
+        html = self.client.get("/uz/kitob/", headers={"User-Agent": self.GOOGLEBOT}).get_data(as_text=True)
+        self.assertIn("data-auth-gate", html)
+        self.seo.clear_cache()
+        self.host = "crawl.googlebot.com.evil.net"
+        self.assertIn("data-auth-gate", self.client.get("/uz/", headers={"User-Agent": self.GOOGLEBOT}).get_data(as_text=True))
+
+    def test_normal_visitors_never_trigger_dns(self):
+        def boom(ip):
+            raise AssertionError("DNS sōrovi kerak emas")
+        self.seo.socket.gethostbyaddr = boom
+        self.assertIn("data-auth-gate", self.client.get("/uz/").get_data(as_text=True))
+
+    def test_robots_and_sitemap(self):
+        robots = self.client.get("/robots.txt").get_data(as_text=True)
+        self.assertIn("Disallow: /api/", robots)
+        self.assertIn("Sitemap: http://localhost/sitemap.xml", robots)
+        sitemap = self.client.get("/sitemap.xml")
+        self.assertEqual(sitemap.status_code, 200)
+        xml = sitemap.get_data(as_text=True)
+        lesson = app.BOOK["lessons"][3]
+        for lang in ("uz", "ru", "en"):
+            self.assertIn(f"<loc>http://localhost/{lang}/kitob/{lesson['chapter_id']}/{lesson['slug']}/</loc>", xml)
+        self.assertIn('hreflang="ru"', xml)
+
+
 class CsrfTests(SecurityTestCase):
     def test_post_without_token_is_rejected(self):
         self.client.get("/uz/")

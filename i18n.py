@@ -192,6 +192,8 @@ UI = {
         "logout": "Çiqiş",
         "privacy": "Maxfiylik siyosati",
         "gate_intro": "Saytdan foydalaniş uçun Telegram yoki Google orqali kiring. Parol kerak emas.",
+        "continue_where": "Qolgan joyingizdan davom eting",
+        "continue_btn": "Davom ettiriş",
         "logged_out": "Siz tizimdan çiqdingiz.",
     },
     "ru": {
@@ -377,6 +379,8 @@ UI = {
         "logout": "Выйти",
         "privacy": "Политика конфиденциальности",
         "gate_intro": "Чтобы пользоваться сайтом, войдите через Telegram или Google. Пароль не нужен.",
+        "continue_where": "Продолжите с того места, где остановились",
+        "continue_btn": "Продолжить",
         "logged_out": "Вы вышли из аккаунта.",
     },
     "en": {
@@ -562,6 +566,8 @@ UI = {
         "logout": "Sign out",
         "privacy": "Privacy Policy",
         "gate_intro": "Sign in with Telegram or Google to use the site. No password needed.",
+        "continue_where": "Pick up where you left off",
+        "continue_btn": "Continue",
         "logged_out": "You have signed out.",
     },
 }

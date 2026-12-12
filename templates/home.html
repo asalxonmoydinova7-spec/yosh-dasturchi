@@ -2,6 +2,12 @@
 {% block body_class %}page-home{% endblock %}
 {% block layout %}
 <main id="main" class="home">
+  {# Oxirgi oçilgan dars/ōyin — sync.js tōldiradi (akkauntda saqlanadi, istalgan qurilmada kōrinadi) #}
+  <a class="continue-card" hidden data-continue data-continue-link href="#">
+    <span class="continue-icon" aria-hidden="true">▶</span>
+    <span class="continue-text"><small>{{ t('continue_where') }}</small><strong data-continue-title></strong></span>
+    <span class="continue-go">{{ t('continue_btn') }} <span aria-hidden="true">→</span></span>
+  </a>
   <section class="hero">
     <div class="hero-copy reveal">
       <span class="eyebrow">{{ t('hero_eyebrow') }}</span>

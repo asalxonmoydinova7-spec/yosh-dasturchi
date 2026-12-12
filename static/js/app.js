@@ -490,6 +490,13 @@
   }
   renderStars();
   document.addEventListener("yd:stars-changed", renderStars);
+  // Akkauntdan tiklangan natijalar (sync.js) — sahifani qayta yuklamasdan yangilanadi
+  document.addEventListener("yd:progress-synced", () => {
+    done = new Set(store.get(PROGRESS_KEY, []));
+    renderProgress();
+    renderCompleteButton();
+    renderStars();
+  });
   window.addEventListener("storage", (event) => {
     if (event.key === STARS_KEY) renderStars();
     if (event.key === PROGRESS_KEY) { done = new Set(store.get(PROGRESS_KEY, [])); renderProgress(); renderCompleteButton(); }

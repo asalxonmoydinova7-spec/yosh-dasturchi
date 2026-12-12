@@ -413,6 +413,7 @@ def logout():
 PUBLIC_ENDPOINTS = frozenset({
     "static", "root", "health", "web_manifest", "service_worker", "favicon", "privacy_page",
     "certificate_lookup", "certificate_page", "certificate_short", "certificate_svg",
+    "robots_txt", "sitemap_xml",
 })
 
 
@@ -429,6 +430,10 @@ def require_login():
         return None
     if not login_required_now() or current_user() is not None:
         return None
+    import seo
+
+    if seo.is_verified_crawler():  # Google/Bing/Yandex — DNS orqali tekşirilgan; sayt qidiruvda topilsin
+        return None
     if request.path.startswith("/api/") or request.path.endswith(".json"):
         return jsonify({"ok": False, "error": "login_required"}), 401
     from flask import render_template
@@ -441,6 +446,11 @@ def require_login():
 def init_app(app):
     app.config.setdefault("LOGIN_REQUIRED", config.LOGIN_REQUIRED)
     app.before_request(require_login)
+
+    @app.context_processor
+    def _auth_globals():
+        # Sahifalarda “yopiq kontent” belgisi (Google paywall structured data) — faqat kiriş majburiy bōlsa
+        return {"paywalled": login_required_now}
     app.config.setdefault("TELEGRAM_BOT_USERNAME", config.TELEGRAM_BOT_USERNAME)
     app.config.setdefault("TELEGRAM_AUTH_MAX_AGE", config.TELEGRAM_AUTH_MAX_AGE)
     app.config.setdefault("GOOGLE_CLIENT_ID", config.GOOGLE_CLIENT_ID)

@@ -197,3 +197,14 @@ a.review-target:hover { text-decoration: underline; }
 .gate-langs { display: flex; justify-content: center; gap: 14px; font-size: 14px; }
 .gate-langs a { color: var(--muted, inherit); text-decoration: none; }
 .gate-langs a[aria-current] { color: var(--accent); font-weight: 600; }
+
+/* ============================================================ Kelgan joyidan davom etiş (bosh sahifa) */
+.continue-card { display: flex; align-items: center; gap: 14px; margin: 16px auto 0; width: min(1100px, calc(100% - 32px)); padding: 14px 18px; border: 1px solid rgba(var(--accent-rgb, 79, 70, 229), .35); border-radius: 16px; background: rgba(var(--accent-rgb, 79, 70, 229), .08); color: var(--text); text-decoration: none; transition: transform .12s, box-shadow .15s; }
+.continue-card[hidden] { display: none; }
+.continue-card:hover, .continue-card:focus-visible { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0, 0, 0, .1); }
+.continue-icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 15px; }
+.continue-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.continue-text small { color: var(--muted, inherit); font-size: 13px; }
+.continue-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continue-go { color: var(--accent); font-weight: 700; white-space: nowrap; }
+@media (max-width: 560px) { .continue-go { display: none; } }

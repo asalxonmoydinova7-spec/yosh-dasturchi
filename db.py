@@ -79,6 +79,11 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at TEXT NOT NULL,
     UNIQUE (auth_provider, provider_id)
 );
+CREATE TABLE IF NOT EXISTS user_progress (
+    user_id INTEGER PRIMARY KEY,
+    data TEXT NOT NULL,
+    updated_at REAL NOT NULL
+);
 """
 
 POSTGRES_SCHEMA = """
@@ -145,6 +150,11 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TEXT NOT NULL,
     last_login_at TEXT NOT NULL,
     UNIQUE (auth_provider, provider_id)
+);
+CREATE TABLE IF NOT EXISTS user_progress (
+    user_id BIGINT PRIMARY KEY,
+    data TEXT NOT NULL,
+    updated_at DOUBLE PRECISION NOT NULL
 );
 ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS user_id BIGINT;
 ALTER TABLE certificates ADD COLUMN IF NOT EXISTS user_id BIGINT;

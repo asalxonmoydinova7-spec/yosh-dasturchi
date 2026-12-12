@@ -16,7 +16,9 @@ import auth
 import community
 import config
 import exam
+import progress
 import security
+import seo
 from games import GAMES, GAMES_BY_SLUG
 from i18n import DEFAULT_LANGUAGE, LANGUAGES, SHORT, pick, translate
 from render import plain_text, render_markdown
@@ -41,6 +43,7 @@ app.config.update(
     RATE_LIMIT_AUTH=config.RATE_LIMIT_AUTH,
     RATE_LIMIT_COMMENTS=config.RATE_LIMIT_COMMENTS,
     RATE_LIMIT_EXAM=config.RATE_LIMIT_EXAM,
+    RATE_LIMIT_PROGRESS=60,  # ishlarni saqlaş: bir neça soniyada bir marta
     CSP_ALLOW_EVAL=config.CSP_ALLOW_EVAL,
 )
 
@@ -124,8 +127,13 @@ _render_cache = {}
 community.init_app(app, LESSONS_BY_KEY)
 # Xavfsizlik: CSRF, IP bōyiça limit, CSP va boşqa sarlavhalar (security.py)
 security.init_app(app)
-# Ixtiyoriy kiriş: Telegram va Google (/auth/...)
+# Kiriş: Telegram va Google (/auth/...)
 auth.init_app(app)
+# Foydalanuvçi ishlari akkauntda: tugatilgan darslar, yulduzlar, sozlamalar, oxirgi sahifa (/api/progress)
+progress.init_app(app)
+app.config.setdefault("SEO_CRAWLERS", config.SEO_CRAWLERS)
+app.config.setdefault("GOOGLE_SITE_VERIFICATION", config.GOOGLE_SITE_VERIFICATION)
+app.config.setdefault("YANDEX_VERIFICATION", config.YANDEX_VERIFICATION)
 
 
 def lesson_source(lesson, lang):
@@ -405,6 +413,16 @@ def health():
     except Exception as error:  # noqa: BLE001 — sabab jurnalga yoziladi, foydalanuvçiga faqat tur
         app.logger.error("Baza bilan ulaniş xatosi: %s", error)
         return {"ok": False, "db": "error"}, 503
+
+
+@app.get("/robots.txt")
+def robots_txt():
+    return seo.robots_txt()
+
+
+@app.get("/sitemap.xml")
+def sitemap_xml():
+    return seo.sitemap_xml(BOOK, GRADES, GAMES, LANGUAGES)
 
 
 @app.get("/favicon.ico")

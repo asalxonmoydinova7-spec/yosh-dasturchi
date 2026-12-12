@@ -20,6 +20,8 @@
   <meta property="og:image:alt" content="{{ t('og_image_alt') }}">
   <meta name="twitter:card" content="summary_large_image">
   {# PWA: telefon asosiy ekraniga ilova sifatida qōşiş (Android, iOS) #}
+  {% if config.GOOGLE_SITE_VERIFICATION %}<meta name="google-site-verification" content="{{ config.GOOGLE_SITE_VERIFICATION }}">{% endif %}
+  {% if config.YANDEX_VERIFICATION %}<meta name="yandex-verification" content="{{ config.YANDEX_VERIFICATION }}">{% endif %}
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1b1e2d" media="(prefers-color-scheme: dark)">
@@ -73,6 +75,17 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/extra.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/community.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">
+  {% if paywalled() %}
+  {# Google: sahifa mazmuni kirişdan keyin oçiladi (paywalled content) — bu cloaking hisoblanmaydi #}
+  <script nonce="{{ csp_nonce() }}" type="application/ld+json">{{ {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": self.title(),
+    "inLanguage": lang,
+    "isAccessibleForFree": false,
+    "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": false, "cssSelector": "#main"}
+  }|tojson }}</script>
+  {% endif %}
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -243,6 +256,7 @@
   </dialog>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/sync.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/community.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>

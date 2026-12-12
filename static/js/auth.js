@@ -227,9 +227,14 @@
   modal.addEventListener("click", (event) => { if (event.target === modal) close(); });
 
   $("[data-auth-logout]", userBox).addEventListener("click", async () => {
+    try { if (window.YDSync) await window.YDSync.push(); } catch { /* — */ }
     try {
       await post("/auth/logout");
     } catch { /* baribir mehmon holatiga qaytamiz */ }
+    // Şu qurilmadagi şaxsiy natijalar tozalanadi (ular akkauntda saqlangan, keyingi kirişda tiklanadi)
+    ["yd-done-lessons", "yd-game-stars", "yd-last-page", "yd-sync-meta"].forEach((key) => {
+      try { localStorage.removeItem(key); } catch { /* — */ }
+    });
     // Oflayn saqlangan sahifalar ham ōçiriladi — çiqqandan keyin ular kōrinmasin
     try {
       if (window.caches) {

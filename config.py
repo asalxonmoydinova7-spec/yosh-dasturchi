@@ -125,6 +125,12 @@ GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 # Saytni faqat kirgan foydalanuvçilar kōradi (Telegram yoki Google). Kiriş usullari sozlanmagan bōlsa,
 # heç kim qulflanib qolmasligi uçun avtomatik ōçadi. Ōçiriş: LOGIN_REQUIRED=0
 LOGIN_REQUIRED = _env_flag("LOGIN_REQUIRED", True)
+# Qidiruv botlari (Google, Bing, Yandex) DNS orqali tekşirilib, sahifa mazmunini kirişsiz kōradi —
+# sayt qidiruvda topiladi (seo.py). Ōçiriş: SEO_CRAWLERS=0
+SEO_CRAWLERS = _env_flag("SEO_CRAWLERS", True)
+# Google Search Console va Yandex Webmaster: “HTML-teg” usulidagi tasdiqlaş kodi (faqat content="..." qiymati)
+GOOGLE_SITE_VERIFICATION = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()
+YANDEX_VERIFICATION = os.environ.get("YANDEX_VERIFICATION", "").strip()
 
 # Bitta IP’dan daqiqasiga ruxsat etilgan sōrovlar (DDoS va spamga qarşi).
 # Imtihon uçun limit kattaroq: bitta maktab sinfi (30 ōquvçi) odatda bitta IP ortida bōladi.
