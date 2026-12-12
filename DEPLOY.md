@@ -175,3 +175,18 @@ Render (va Railway) yangi versiyani avtomatik yiḡib, 2–3 daqiqada saytga çi
 ## 8. Ōz domeningiz (ixtiyoriy)
 
 Render → xizmat → **Settings** → **Custom Domains** → domeningizni qōşing va domen panelida Render kōrsatgan CNAME yozuvini kiriting. HTTPS sertifikati avtomatik beriladi.
+
+## Ixtiyoriy kiriş (Telegram / Google) va xavfsizlik
+
+Saytni kirmasdan ham ōqiş mumkin. Yuqori paneldagi “🔑 Kiriş” tugmasi faqat kamida bitta usul sozlanganda kōrinadi.
+
+1. **SECRET_KEY** — Render’da `render.yaml` uni avtomatik yaratadi. Boşqa joyda: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+2. **Telegram** — `TELEGRAM_BOT_TOKEN` yetarli. @BotFather → `/setdomain` → sayt domeni (masalan, `yosh-dasturchi.onrender.com`).
+   Domen ulanmasa, Telegram oynasi “Bot domain invalid” deydi.
+3. **Google** — console.cloud.google.com → APIs & Services → Credentials → *OAuth client ID* (Web application).
+   *Authorized redirect URI*: `https://<sayt>/auth/google/callback`. `GOOGLE_CLIENT_ID` va `GOOGLE_CLIENT_SECRET` ni kiriting.
+4. HTTPS’da `SITE_URL` ni https bilan kiriting — sessiya cookie’si avtomatik `Secure` bōladi.
+
+Himoya: barça POST sōrovlarda CSRF token, kiriş/şarh/imtihon uçun IP bōyiça daqiqalik limit
+(`RATE_LIMIT_AUTH=15`, `RATE_LIMIT_COMMENTS=10`, `RATE_LIMIT_EXAM=30`), CSP va boşqa xavfsizlik sarlavhalari,
+foydalanuvçi matnidan HTML teglarni olib taşlaş. Imtihon balli va sertifikat faqat serverda hisoblanadi.

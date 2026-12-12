@@ -74,7 +74,7 @@
   <script src="{{ url_for('static', filename='js/runner.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/code-runner.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/widgets.js') }}" defer></script>
-  <script type="module">
+  <script nonce="{{ csp_nonce() }}" type="module">
     // Mermaid blok-sxemalari: faqat sahifada bōlsa yuklanadi, tungi rejimga moslaşadi
     const nodes = [...document.querySelectorAll("pre.mermaid")];
     if (nodes.length) {

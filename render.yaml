@@ -23,6 +23,14 @@ services:
         sync: false
       - key: DATABASE_URL      # Neon PostgreSQL havolasi — şarhlar, reytinglar, kōrişlar doimiy saqlanadi
         sync: false
+      - key: SECRET_KEY        # sessiya (kiriş) cookie’sini imzolaş kaliti — Render ōzi tasodifiy yaratadi
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID  # Google orqali kiriş (ixtiyoriy). Redirect URI: <SITE_URL>/auth/google/callback
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME   # ixtiyoriy; bōlmasa token orqali avtomatik aniqlanadi
+        sync: false
       # DATABASE_URL ōrniga pullik disk ham mumkin — baza şu yerda saqlanadi:
       # - key: YD_DATABASE
       #   value: /var/data/site.db

@@ -4,7 +4,7 @@
    - sahifalar va sayt fayllari: avval tarmoq (doim yangi), internet bōlmasa — saqlangan nusxa;
    - şriftlar va CDN kutubxonalari (Prism, Mermaid): avval saqlangan nusxa (tez);
    - /api/ sōrovlari va Pyodide (juda katta) saqlanmaydi. */
-const VERSION = "yd-v2";
+const VERSION = "yd-v3";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const OFFLINE = "/static/offline.html";
@@ -20,6 +20,7 @@ const CORE = [
   "/static/css/exam.css",
   "/static/js/app.js",
   "/static/js/community.js",
+  "/static/js/auth.js",
   "/static/js/runner.js",
   "/static/js/code-runner.js",
   "/static/js/widgets.js",
@@ -77,7 +78,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin === self.location.origin) {
-    if (url.pathname.startsWith("/api/") || url.pathname === "/service-worker.js") return;
+    // /api/ va /auth/ (kiriş, sessiya) heç qaçon saqlanmaydi — har doim to‘ḡridan-to‘ḡri serverga
+    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/") || url.pathname === "/service-worker.js") return;
     event.respondWith(networkFirst(request, request.mode === "navigate" ? PAGES : ASSETS));
     return;
   }

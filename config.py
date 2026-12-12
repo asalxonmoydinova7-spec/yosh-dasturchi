@@ -68,3 +68,66 @@ SITE_URL = _clean_site_url(os.environ.get("SITE_URL", ""))
 
 # Bitta IP manzildan şarh/xabar yuboriş oraliḡi (soniya) — spamdan himoya
 POST_INTERVAL = 20
+
+
+# ---------------------------------------------------------------- kiriş (login) va xavfsizlik
+def _env_flag(name, default=False):
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        return default
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _load_secret_key():
+    """Sessiya cookie’sini imzolaş kaliti.
+
+    Serverda SECRET_KEY muhit ōzgaruvçisi bilan beriladi (Render: generateValue). Lokal kompyuterda
+    bōlmasa, tasodifiy kalit bir marta yaratilib data/.secret_key fayliga yoziladi (GitHub’ga çiqmaydi),
+    şunda server qayta işga tuşganda ham foydalanuvçilar tizimdan çiqib ketmaydi.
+    """
+    value = os.environ.get("SECRET_KEY", "").strip()
+    if value:
+        return value
+    import secrets
+
+    path = ROOT / "data" / ".secret_key"
+    try:
+        if path.is_file():
+            saved = path.read_text(encoding="utf-8").strip()
+            if len(saved) >= 32:
+                return saved
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fresh = secrets.token_urlsafe(48)
+        path.write_text(fresh, encoding="utf-8")
+        return fresh
+    except OSError:
+        # Faylga yozib bōlmasa — faqat şu jarayon uçun (qayta işga tuşganda sessiyalar bekor bōladi)
+        return secrets.token_urlsafe(48)
+
+
+SECRET_KEY = _load_secret_key()
+
+# Sessiya cookie’si faqat HTTPS orqali yuborilsin (Secure). Standart: SITE_URL https bilan boşlansa — yoqiq.
+# Lokal Wi-Fi tarmoḡida (http://192.168...) işlaganda ōçiq qolişi kerak, aks holda kiriş işlamaydi.
+SESSION_COOKIE_SECURE = _env_flag("SESSION_COOKIE_SECURE", SITE_URL.startswith("https://"))
+
+# Telegram orqali kiriş: bot username (@siz). Bōş bōlsa, token orqali getMe bilan avtomatik aniqlanadi.
+# Muhim: @BotFather → /setdomain orqali sayt domenini botga ulang, aks holda Telegram kiriş oynasi oçilmaydi.
+TELEGRAM_BOT_USERNAME = os.environ.get("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
+# Telegram kiriş ma’lumotlari (auth_date) neça soniyadan keyin eskirgan hisoblanadi — qayta işlatişga qarşi
+TELEGRAM_AUTH_MAX_AGE = int(os.environ.get("TELEGRAM_AUTH_MAX_AGE", "86400") or 86400)
+
+# Google OAuth 2.0: https://console.cloud.google.com/apis/credentials → OAuth client ID (Web application)
+# Authorized redirect URI: <SITE_URL>/auth/google/callback
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+
+# Bitta IP’dan daqiqasiga ruxsat etilgan sōrovlar (DDoS va spamga qarşi).
+# Imtihon uçun limit kattaroq: bitta maktab sinfi (30 ōquvçi) odatda bitta IP ortida bōladi.
+RATE_LIMIT_AUTH = int(os.environ.get("RATE_LIMIT_AUTH", "15") or 15)
+RATE_LIMIT_COMMENTS = int(os.environ.get("RATE_LIMIT_COMMENTS", "10") or 10)
+RATE_LIMIT_EXAM = int(os.environ.get("RATE_LIMIT_EXAM", "30") or 30)
+
+# Content-Security-Policy’da 'unsafe-eval': Pyodide (brauzerdagi Python) va Mermaid uçun kerak bōlişi mumkin.
+# Kod işga tuşiriş tekşirilgandan keyin CSP_ALLOW_EVAL=0 qilib qattiqlaştirsa bōladi.
+CSP_ALLOW_EVAL = _env_flag("CSP_ALLOW_EVAL", True)

@@ -40,6 +40,7 @@ JS_KEYS = (
     "err_generic", "err_too_fast", "err_rating", "err_text", "err_fields", "contact_thanks",
     "kind_praise", "kind_suggestion", "kind_issue", "star_n",
     "my_messages_empty", "message_delivered",
+    "login_ok", "login_error", "logged_out", "logout", "login",
     *(f"topic_{topic}" for topic in TOPICS),
 )
 
@@ -107,9 +108,11 @@ def payload():
     return data if isinstance(data, dict) else {}
 
 
-def clean(value, limit):
-    text = str(value or "").replace("\r\n", "\n").strip()
-    return text[:limit]
+def clean(value, limit, multiline=True):
+    """HTML teglar va boşqaruv belgilarisiz matn (security.clean_text). Çiqişda baribir ekranlanadi."""
+    import security
+
+    return security.clean_text(value, limit, multiline=multiline)
 
 
 def client_ip():
@@ -297,8 +300,13 @@ def add_review():
         rating = int(data.get("rating", 0))
     except (TypeError, ValueError):
         rating = 0
-    name = clean(data.get("name"), 60)
+    name = clean(data.get("name"), 60, multiline=False)
     text = clean(data.get("text"), 2000)
+    if not name:
+        import auth
+
+        user = auth.current_user()  # kirgan foydalanuvçi ismini yozmasa — akkaunt ismi olinadi
+        name = clean(user["full_name"], 60, multiline=False) if user is not None else ""
 
     if not valid_target(target):
         return error("bad_target")
@@ -339,8 +347,8 @@ def contact():
     data = payload()
     if data.get("website"):
         return jsonify({"ok": True})
-    name = clean(data.get("name"), 80)
-    contact_info = clean(data.get("contact"), 120)
+    name = clean(data.get("name"), 80, multiline=False)
+    contact_info = clean(data.get("contact"), 120, multiline=False)
     topic = str(data.get("topic", "question"))
     text = clean(data.get("text"), 3000)
     lang = str(data.get("lang", DEFAULT_LANGUAGE))

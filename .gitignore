@@ -25,3 +25,6 @@ data/*.db-*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Sessiya imzolaş kaliti (SECRET_KEY bōlmaganda lokal yaratiladi)
+data/.secret_key

@@ -34,7 +34,7 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   {% for code in languages %}<link rel="alternate" hreflang="{{ code }}" href="{{ switch_url(code) }}">
   {% endfor %}
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     (function () {
       var saved = localStorage.getItem("yd-theme");
       var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -58,6 +58,11 @@
     };
     try { window.ydApplyLook(JSON.parse(localStorage.getItem("yd-look"))); } catch (e) { /* saqlanmagan */ }
     window.YD = { lang: "{{ lang }}", searchIndex: "{{ url_for('search_index') }}", t: {{ js_strings|tojson }} };
+    // CSRF: server “yd-csrf” cookie’sida bergan token har bir POST sōrovga X-CSRF-Token sarlavhasi sifatida qōşiladi
+    window.YD.csrf = function () {
+      var found = document.cookie.match(/(?:^|;\s*)yd-csrf=([^;]*)/);
+      return found ? decodeURIComponent(found[1]) : "";
+    };
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -97,6 +102,16 @@
       <div class="search-dropdown" data-search-dropdown hidden></div>
     </form>
     {# Telefonda: qidiriş va “til + sozlamalar” ixçam tugmalar orqali oçiladi #}
+    {# Ixtiyoriy kiriş: holatni auth.js /auth/me orqali çizadi (HTML hamma uçun bir xil — keşlaş xavfsiz) #}
+    <div class="auth-slot" data-auth-slot>
+      <button class="btn-login" type="button" aria-haspopup="dialog" hidden data-auth-open><span aria-hidden="true">🔑</span> <span>{{ t('login') }}</span></button>
+      <div class="auth-user" hidden data-auth-user>
+        <img class="auth-avatar" alt="" width="30" height="30" referrerpolicy="no-referrer" hidden data-auth-avatar>
+        <span class="auth-initial" aria-hidden="true" data-auth-initial></span>
+        <span class="auth-name" data-auth-name></span>
+        <button class="link-btn auth-logout" type="button" data-auth-logout>{{ t('logout') }}</button>
+      </div>
+    </div>
     <button class="icon-btn search-toggle" type="button" aria-label="{{ t('search_open') }}" title="{{ t('search_open') }}" aria-controls="site-search" aria-expanded="false" data-search-toggle>🔍</button>
     <button class="icon-btn actions-toggle" type="button" aria-label="{{ t('more_menu') }}" title="{{ t('more_menu') }}" aria-controls="top-actions" aria-expanded="false" data-actions-toggle>⚙️</button>
     <div class="top-actions" id="top-actions" data-top-actions>
@@ -185,7 +200,7 @@
         <button type="button" class="service-card" data-topic-pick="cooperation"><span>🤝</span><strong>{{ t('svc_coop') }}</strong><small>{{ t('svc_coop_text') }}</small></button>
       </div>
       <form class="contact-form yd-form" data-contact-form novalidate>
-        <label>{{ t('contact_name') }} *<input name="name" maxlength="80" required autocomplete="name"></label>
+        <label>{{ t('contact_name') }} *<input name="name" maxlength="80" required autocomplete="name" data-auth-fill></label>
         <label>{{ t('contact_contact') }} *<input name="contact" maxlength="120" required autocomplete="email"></label>
         <label>{{ t('contact_topic') }}
           <select name="topic">
@@ -205,7 +220,29 @@
       </section>
     </div>
   </dialog>
+  <dialog class="auth-modal" id="auth-modal" aria-labelledby="auth-title" data-auth-modal>
+    <div class="contact-head">
+      <h2 id="auth-title">🔑 {{ t('login_title') }}</h2>
+      <button class="icon-btn" type="button" aria-label="{{ t('close') }}" title="{{ t('close') }}" data-auth-close>✕</button>
+    </div>
+    <div class="auth-body">
+      <p class="muted">{{ t('login_intro') }}</p>
+      <button class="auth-provider auth-telegram" type="button" hidden data-auth-telegram>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>
+        <span>{{ t('login_telegram') }}</span>
+      </button>
+      <a class="auth-provider auth-google" href="/auth/google" rel="nofollow" hidden data-auth-google>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>
+        <span>{{ t('login_google') }}</span>
+      </a>
+      <p class="muted auth-none" hidden data-auth-none>{{ t('login_none') }}</p>
+      <button class="btn auth-guest" type="button" data-auth-close>{{ t('login_guest') }}</button>
+      <p class="auth-privacy muted">🔒 {{ t('login_privacy') }}</p>
+      <p class="form-status" role="status" data-auth-status></p>
+    </div>
+  </dialog>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/community.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>

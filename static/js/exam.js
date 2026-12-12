@@ -46,10 +46,13 @@
     try { return JSON.parse(sessionStorage.getItem(STORE)); } catch { return null; }
   }
 
+  // CSRF token (base.html → window.YD.csrf): har bir POST sōrovda serverga qaytariladi
+  const csrf = () => (window.YD && typeof window.YD.csrf === "function" ? window.YD.csrf() : "");
+
   async function api(url, body) {
     const options = body === undefined ? {} : {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
       body: JSON.stringify(body),
     };
     const response = await fetch(url, options);
@@ -364,7 +367,7 @@
     try {
       return fetch(`/api/exam/${encodeURIComponent(attempt)}/abort`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
         body: JSON.stringify({ reason }),
         keepalive: true,
       }).catch(() => {});
@@ -399,11 +402,41 @@
       }
     }, true);
   });
-  // Savollar matnini nusxalab boşqa joyga olib ketişni qiyinlaştirish (kod muharriri bundan mustasno)
-  ["copy", "cut", "contextmenu"].forEach((type) => {
-    run.addEventListener(type, (event) => {
-      if (armed && !event.target.closest(".exam-editor")) event.preventDefault();
-    });
+  // Nusxalaş taqiqlangan: imtihon davomida matnni nusxalab, kesib, joylab, belgilab yoki sudrab bōlmaydi.
+  // Kod muharririga faqat qōlda yoziladi (joylaş ham taqiqlangan — tayyor kodni olib kelib bōlmasin).
+  const toast = $("[data-exam-toast]");
+  let toastTimer = null;
+  function blocked(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    toast.textContent = T.exam_copy_blocked;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 2200);
+  }
+  const inEditor = (target) => !!(target && target.closest && target.closest(".exam-editor"));
+  ["copy", "cut", "paste", "contextmenu", "dragstart", "drop"].forEach((type) => {
+    document.addEventListener(type, (event) => { if (armed) blocked(event); }, true);
+  });
+  document.addEventListener("selectstart", (event) => {
+    if (armed && !inEditor(event.target)) event.preventDefault();
+  }, true);
+  window.addEventListener("keydown", (event) => {
+    if (!armed || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = (event.key || "").toLowerCase();
+    const code = event.code || "";
+    const hit = (letter) => key === letter || code === `Key${letter.toUpperCase()}`;
+    // C/X/V — nusxalaş, kesiş, joylaş; S — sahifani saqlaş; U — manba kodi; A — muharrirdan taşqarida hammasini belgilaş
+    if (hit("c") || hit("x") || hit("v") || hit("s") || hit("u") || (hit("a") && !inEditor(event.target))
+        || (event.shiftKey && (hit("i") || hit("j") || hit("c")))) {
+      blocked(event);
+    }
+  }, true);
+  // Ōtgan (bloklanmagan) belgilaşni ham olib taşlaymiz
+  document.addEventListener("selectionchange", () => {
+    if (!armed || inEditor(document.activeElement)) return;
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed) selection.removeAllRanges();
   });
 
   function showAborted(reason) {

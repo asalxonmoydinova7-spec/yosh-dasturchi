@@ -32,7 +32,7 @@
     <p class="exam-strict" role="note">⚠️ {{ t('exam_rule_strict') }}</p>
     <form class="exam-start yd-form" data-exam-start novalidate>
       <label>{{ t('exam_name_label') }}
-        <input name="name" maxlength="60" required autocomplete="name" placeholder="{{ t('exam_name_placeholder') }}">
+        <input name="name" maxlength="60" required autocomplete="name" data-auth-fill placeholder="{{ t('exam_name_placeholder') }}">
       </label>
       <small class="muted">{{ t('exam_name_hint') }}</small>
       <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
@@ -66,12 +66,13 @@
       </div>
     </div>
     <p class="form-status" role="status" data-exam-status></p>
+    <div class="exam-toast" data-exam-toast role="status" hidden></div>
   </section>
 
   {# 3. Natija #}
   <section class="exam-result" data-exam-result hidden aria-live="polite"></section>
 </div>
-<script>window.YD_EXAM = {{ exam_js|tojson }};</script>
+<script nonce="{{ csp_nonce() }}">window.YD_EXAM = {{ exam_js|tojson }};</script>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/certificate.js') }}" defer></script>

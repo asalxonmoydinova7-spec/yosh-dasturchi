@@ -15,6 +15,29 @@ from render import plain_text, render_markdown  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 JS = ROOT / "static" / "js"
 
+from flask.testing import FlaskClient  # noqa: E402
+
+
+class CsrfClient(FlaskClient):
+    """Brauzerdagi JS kabi: POST sōrovlarga “yd-csrf” cookie’sidagi tokenni X-CSRF-Token sarlavhasida qōşadi."""
+
+    def open(self, *args, **kwargs):
+        method = (kwargs.get("method") or "GET").upper()
+        if method not in ("GET", "HEAD", "OPTIONS"):
+            cookie = self.get_cookie("yd-csrf")
+            if cookie is None:
+                super().open("/manifest.json")
+                cookie = self.get_cookie("yd-csrf")
+            headers = dict(kwargs.pop("headers", None) or {})
+            headers.setdefault("X-CSRF-Token", cookie.value if cookie else "")
+            kwargs["headers"] = headers
+        return super().open(*args, **kwargs)
+
+
+app.app.test_client_class = CsrfClient
+# Testlar ketma-ket kōp sōrov yuboradi — IP limiti alohida testda tekşiriladi
+app.app.config["RATELIMIT_ENABLED"] = False
+
 
 class LanguageTests(unittest.TestCase):
     def setUp(self):
@@ -229,7 +252,8 @@ class CommunityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         self.client.post("/api/reviews", json={"target": "site", "rating": 3, "kind": "issue", "text": "Kiçik xato bor"})
         self.assertEqual(len(self.sent), 2)
-        self.assertIn("&lt;b&gt;dars&lt;/b&gt;", self.sent[0])  # Telegram HTML uçun ekranlangan
+        self.assertIn("Zōr dars", self.sent[0])  # HTML teglar bazaga yozilişdan oldin olib taşlanadi
+        self.assertNotIn("<b>dars", self.sent[0])
 
         lesson_list = self.client.get(f"/api/reviews?target={key}&lang=en").get_json()
         self.assertEqual(lesson_list["count"], 1)
@@ -636,6 +660,8 @@ class ExamTests(unittest.TestCase):
         self.assertIn("exam-strict", html)
         self.assertIn("data-exam-confirm", html)
         self.assertIn("exam_aborted_screenshot", html)
+        self.assertIn("data-exam-toast", html)
+        self.assertIn("exam_copy_blocked", html)
 
     def test_bad_input_is_rejected(self):
         self.assertEqual(self.client.post("/api/exam/start", json={"level": "middle", "name": " 1 "}).status_code, 400)

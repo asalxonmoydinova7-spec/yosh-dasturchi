@@ -6,14 +6,17 @@ Har bir sahifa til prefiksi bilan oçiladi: /uz/…, /ru/…, /en/…
 import json
 import os
 import socket
+from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_from_directory, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+import auth
 import community
 import config
 import exam
+import security
 from games import GAMES, GAMES_BY_SLUG
 from i18n import DEFAULT_LANGUAGE, LANGUAGES, SHORT, pick, translate
 from render import plain_text, render_markdown
@@ -23,6 +26,23 @@ CONTENT = ROOT / "content"
 
 app = Flask(__name__)
 app.config["JSON_AS_ASCII"] = False
+# Sessiya (kiriş va CSRF token): imzolangan cookie, JavaScript ōqiy olmaydi (HttpOnly),
+# boşqa saytlardan keladigan POST sōrovlarda yuborilmaydi (SameSite=Lax), HTTPS’da faqat şifrlangan (Secure).
+app.config.update(
+    SECRET_KEY=config.SECRET_KEY,
+    SESSION_COOKIE_NAME="yd-session",
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=config.SESSION_COOKIE_SECURE,
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+    MAX_CONTENT_LENGTH=256 * 1024,  # katta sōrov tanasi bilan serverni bandlaşga qarşi
+    CSRF_ENABLED=True,
+    RATELIMIT_ENABLED=True,
+    RATE_LIMIT_AUTH=config.RATE_LIMIT_AUTH,
+    RATE_LIMIT_COMMENTS=config.RATE_LIMIT_COMMENTS,
+    RATE_LIMIT_EXAM=config.RATE_LIMIT_EXAM,
+    CSP_ALLOW_EVAL=config.CSP_ALLOW_EVAL,
+)
 
 
 class TrustedProxyFix:
@@ -102,6 +122,10 @@ _render_cache = {}
 
 # Kōrişlar, onlayn statistika, şarhlar, boḡlaniş va Telegram bot (/api/...)
 community.init_app(app, LESSONS_BY_KEY)
+# Xavfsizlik: CSRF, IP bōyiça limit, CSP va boşqa sarlavhalar (security.py)
+security.init_app(app)
+# Ixtiyoriy kiriş: Telegram va Google (/auth/...)
+auth.init_app(app)
 
 
 def lesson_source(lesson, lang):

@@ -15,7 +15,7 @@
   async function api(url, body) {
     const options = body === undefined
       ? { headers: { Accept: "application/json" } }
-      : { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) };
+      : { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": YD.csrf ? YD.csrf() : "" }, body: JSON.stringify(body) };
     const response = await fetch(url, options);
     let data = {};
     try { data = await response.json(); } catch { /* bōş javob */ }

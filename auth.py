@@ -1,0 +1,414 @@
+"""Ixtiyoriy kiriş: Telegram (Login Widget yoki WebApp initData) va Google (OAuth 2.0).
+
+Saytni kirmasdan ham (mehmon sifatida) tōliq ōqiş mumkin. Kirgan foydalanuvçi bitta “users” jadvalida
+saqlanadi (auth_provider + provider_id), sessiya esa imzolangan HttpOnly, SameSite=Lax cookie’da.
+
+Manzillar:
+    GET  /auth/me                 — joriy foydalanuvçi va yoqilgan kiriş usullari
+    POST /auth/telegram           — {"telegram": {...widget maydonlari...}} yoki {"init_data": "..."}
+    GET  /auth/google?next=/uz/   — Google’ga yōnaltiradi (state + nonce + PKCE)
+    GET  /auth/google/callback    — Google qaytaradigan manzil
+    POST /auth/logout             — çiqiş
+
+Telegram imzosi (soxta sōrovlarni bloklaş):
+    Login Widget:  secret = SHA256(bot_token),                      hash = HMAC_SHA256(secret, data_check_string)
+    WebApp:        secret = HMAC_SHA256("WebAppData", bot_token),   hash = HMAC_SHA256(secret, data_check_string)
+    data_check_string — “hash”dan boşqa barça maydonlar, kalit bōyiça saralangan “kalit=qiymat”, “\\n” bilan.
+"""
+
+import base64
+import hashlib
+import hmac
+import json
+import secrets
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from flask import Blueprint, current_app, g, jsonify, redirect, request, session, url_for
+
+import community
+import config
+import security
+
+bp = Blueprint("auth", __name__, url_prefix="/auth")
+
+PROVIDERS = ("telegram", "google")
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_ISSUERS = ("https://accounts.google.com", "accounts.google.com")
+OAUTH_STATE_TTL = 600  # Google oynasida neça soniya kutiş mumkin
+INIT_DATA_MAX = 4096
+AVATAR_HOSTS = ("t.me", "telegram.org", "telesco.pe", "googleusercontent.com")
+
+
+# ---------------------------------------------------------------- yordamçilar
+def now_iso():
+    return community.now_iso()
+
+
+def safe_next(value, default="/"):
+    """Faqat şu saytdagi nisbiy manzil (“//evil.com” va “https://…” kabi oçiq yōnaltirişlarga qarşi)."""
+    value = str(value or "")
+    if (
+        not value.startswith("/")
+        or value.startswith("//")
+        or "\\" in value
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
+        or len(value) > 512
+    ):
+        return default
+    return value
+
+
+def safe_avatar(url):
+    """Faqat https va ma’lum xostlar (Telegram, Google) — boşqa manzillar saqlanmaydi."""
+    url = str(url or "").strip()
+    if len(url) > 500:
+        return ""
+    parts = urllib.parse.urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or not any(host == item or host.endswith("." + item) for item in AVATAR_HOSTS):
+        return ""
+    return url
+
+
+def clean_name(value):
+    return security.clean_text(value, 100, multiline=False)
+
+
+def error(code, status=400):
+    return jsonify({"ok": False, "error": code}), status
+
+
+# ---------------------------------------------------------------- foydalanuvçi va sessiya
+def current_user():
+    """Joriy foydalanuvçi (users qatori) yoki None — sōrov davomida bir marta ōqiladi."""
+    if "yd_user" in g:
+        return g.yd_user
+    user = None
+    uid = session.get("uid")
+    if isinstance(uid, int):
+        user = community.get_db().execute(
+            "SELECT id, auth_provider, provider_id, full_name, avatar_url FROM users WHERE id = ?", (uid,)
+        ).fetchone()
+        if user is None:  # foydalanuvçi bazadan ōçirilgan — sessiya ham tozalanadi
+            session.pop("uid", None)
+    g.yd_user = user
+    return user
+
+
+def current_user_id():
+    user = current_user()
+    return user["id"] if user is not None else None
+
+
+def public_user(user):
+    if user is None:
+        return None
+    return {
+        "id": user["id"],
+        "provider": user["auth_provider"],
+        "name": user["full_name"],
+        "avatar": user["avatar_url"],
+    }
+
+
+def upsert_user(provider, provider_id, full_name, avatar_url):
+    if provider not in PROVIDERS or not str(provider_id) or len(str(provider_id)) > 128:
+        raise ValueError(provider)
+    db = community.get_db()
+    moment = now_iso()
+    db.execute(
+        "INSERT INTO users (auth_provider, provider_id, full_name, avatar_url, created_at, last_login_at) "
+        "VALUES (?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT (auth_provider, provider_id) DO UPDATE SET "
+        "full_name = excluded.full_name, avatar_url = excluded.avatar_url, last_login_at = excluded.last_login_at",
+        (provider, str(provider_id), full_name, avatar_url, moment, moment),
+    )
+    db.commit()
+    return db.execute(
+        "SELECT id, auth_provider, provider_id, full_name, avatar_url FROM users "
+        "WHERE auth_provider = ? AND provider_id = ?",
+        (provider, str(provider_id)),
+    ).fetchone()
+
+
+def login(user):
+    """Sessiya fiksatsiyasiga qarşi: eski sessiya tōliq tozalanadi, yangi CSRF token beriladi."""
+    session.clear()
+    session.permanent = True
+    session["uid"] = int(user["id"])
+    security.rotate_csrf()
+    g.yd_user = user
+
+
+# ---------------------------------------------------------------- Telegram
+_bot_lock = threading.Lock()
+_bot_cache = {"username": None, "checked": 0.0}
+
+
+def bot_token():
+    return current_app.config.get("BOT_TOKEN") or ""
+
+
+def bot_username():
+    """@BotFather’dagi bot nomi: TELEGRAM_BOT_USERNAME yoki getMe (10 daqiqada bir martadan kōp emas)."""
+    configured = current_app.config.get("TELEGRAM_BOT_USERNAME")
+    if configured:
+        return configured
+    token = bot_token()
+    if not token:
+        return ""
+    with _bot_lock:
+        if _bot_cache["username"] is not None or time.time() - _bot_cache["checked"] < 600:
+            return _bot_cache["username"] or ""
+        _bot_cache["checked"] = time.time()
+    try:
+        with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/getMe", timeout=config.TELEGRAM_TIMEOUT) as reply:
+            username = json.loads(reply.read().decode("utf-8")).get("result", {}).get("username") or ""
+    except (OSError, ValueError) as exc:
+        current_app.logger.warning("Telegram getMe işlamadi: %s", exc)
+        return ""
+    with _bot_lock:
+        _bot_cache["username"] = username
+    return username
+
+
+def bot_id():
+    """Bot ID — tokenning “:” dan oldingi qismi (ommaviy ma’lumot, Telegram.Login.auth uçun kerak)."""
+    head = bot_token().split(":", 1)[0]
+    return int(head) if head.isdigit() else None
+
+
+def _check_hash(data_check_string, secret_key, received):
+    expected = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+    return isinstance(received, str) and hmac.compare_digest(expected, received.lower())
+
+
+def _fresh(auth_date):
+    try:
+        stamp = int(auth_date)
+    except (TypeError, ValueError):
+        return False
+    age = time.time() - stamp
+    return -60 <= age <= current_app.config.get("TELEGRAM_AUTH_MAX_AGE", 86400)
+
+
+def verify_widget(fields, token):
+    """Telegram Login Widget ma’lumotlari. Tōḡri bōlsa — maydonlar lug‘ati, aks holda None."""
+    if not token or not isinstance(fields, dict) or len(fields) > 20:
+        return None
+    if not all(isinstance(key, str) and isinstance(value, (str, int)) for key, value in fields.items()):
+        return None
+    values = {key: str(value) for key, value in fields.items()}
+    received = values.pop("hash", "")
+    check_string = "\n".join(f"{key}={values[key]}" for key in sorted(values))
+    secret_key = hashlib.sha256(token.encode("utf-8")).digest()
+    if not _check_hash(check_string, secret_key, received) or not _fresh(values.get("auth_date")):
+        return None
+    if not values.get("id", "").isdigit():
+        return None
+    return values
+
+
+def verify_webapp(init_data, token):
+    """Telegram WebApp (Mini App) initData qatori. Tōḡri bōlsa — foydalanuvçi lug‘ati, aks holda None."""
+    if not token or not isinstance(init_data, str) or not init_data or len(init_data) > INIT_DATA_MAX:
+        return None
+    try:
+        pairs = urllib.parse.parse_qsl(init_data, keep_blank_values=True, strict_parsing=True)
+    except ValueError:
+        return None
+    values = dict(pairs)
+    if len(values) != len(pairs):  # bir xil kalit ikki marta — soxta
+        return None
+    received = values.pop("hash", "")
+    check_string = "\n".join(f"{key}={values[key]}" for key in sorted(values))
+    secret_key = hmac.new(b"WebAppData", token.encode("utf-8"), hashlib.sha256).digest()
+    if not _check_hash(check_string, secret_key, received) or not _fresh(values.get("auth_date")):
+        return None
+    try:
+        user = json.loads(values.get("user", ""))
+    except ValueError:
+        return None
+    if not isinstance(user, dict) or not str(user.get("id", "")).isdigit():
+        return None
+    return user
+
+
+def _telegram_name(user):
+    full = " ".join(part for part in (str(user.get("first_name") or ""), str(user.get("last_name") or "")) if part)
+    return clean_name(full) or clean_name(user.get("username")) or "Telegram"
+
+
+@bp.post("/telegram")
+def telegram_login():
+    token = bot_token()
+    if not token:
+        return error("telegram_disabled", 404)
+    data = community.payload()
+    if "init_data" in data:
+        user = verify_webapp(data.get("init_data"), token)
+    else:
+        user = verify_widget(data.get("telegram"), token)
+    if user is None:
+        return error("bad_signature", 403)
+    row = upsert_user("telegram", str(user["id"]), _telegram_name(user), safe_avatar(user.get("photo_url")))
+    login(row)
+    return jsonify({"ok": True, "user": public_user(row)})
+
+
+# ---------------------------------------------------------------- Google OAuth 2.0
+def google_enabled():
+    return bool(current_app.config.get("GOOGLE_CLIENT_ID") and current_app.config.get("GOOGLE_CLIENT_SECRET"))
+
+
+def google_redirect_uri():
+    base = current_app.config.get("SITE_URL")
+    if base:
+        return base.rstrip("/") + url_for("auth.google_callback")
+    return url_for("auth.google_callback", _external=True)
+
+
+def _b64url(raw):
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+@bp.get("/google")
+def google_start():
+    if not google_enabled():
+        return error("google_disabled", 404)
+    verifier = secrets.token_urlsafe(48)
+    state = secrets.token_urlsafe(24)
+    nonce = secrets.token_urlsafe(24)
+    session["google_oauth"] = {
+        "state": state,
+        "nonce": nonce,
+        "verifier": verifier,
+        "next": safe_next(request.args.get("next")),
+        "at": time.time(),
+    }
+    params = {
+        "client_id": current_app.config["GOOGLE_CLIENT_ID"],
+        "redirect_uri": google_redirect_uri(),
+        "response_type": "code",
+        "scope": "openid profile",
+        "state": state,
+        "nonce": nonce,
+        "code_challenge": _b64url(hashlib.sha256(verifier.encode("ascii")).digest()),
+        "code_challenge_method": "S256",
+        "prompt": "select_account",
+    }
+    return redirect(f"{GOOGLE_AUTH_URL}?{urllib.parse.urlencode(params)}")
+
+
+def exchange_google_code(code, verifier):
+    """Kodni token’ga almaştiradi (to‘ḡridan-to‘ḡri Google bilan HTTPS orqali). Testlarda almaştiriladi."""
+    body = urllib.parse.urlencode(
+        {
+            "code": code,
+            "client_id": current_app.config["GOOGLE_CLIENT_ID"],
+            "client_secret": current_app.config["GOOGLE_CLIENT_SECRET"],
+            "redirect_uri": google_redirect_uri(),
+            "grant_type": "authorization_code",
+            "code_verifier": verifier,
+        }
+    ).encode("ascii")
+    req = urllib.request.Request(
+        GOOGLE_TOKEN_URL, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"}
+    )
+    with urllib.request.urlopen(req, timeout=10) as reply:
+        return json.loads(reply.read().decode("utf-8"))
+
+
+def decode_id_token(id_token):
+    """id_token’ning foydali qismi. Imzo alohida tekşirilmaydi: token Google’ning token endpointidan
+    to‘ḡridan-to‘ḡri HTTPS orqali olingan (OpenID Connect Core 3.1.3.7, 6-band). Lekin iss, aud, exp va
+    nonce majburiy tekşiriladi."""
+    try:
+        payload_part = id_token.split(".")[1]
+        payload_part += "=" * (-len(payload_part) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(payload_part.encode("ascii")))
+    except (AttributeError, IndexError, ValueError):
+        return None
+    return claims if isinstance(claims, dict) else None
+
+
+def _login_failed(next_url):
+    return redirect(safe_next(next_url) + "#login-error")
+
+
+@bp.get("/google/callback")
+def google_callback():
+    if not google_enabled():
+        return error("google_disabled", 404)
+    pending = session.pop("google_oauth", None)
+    if not isinstance(pending, dict):
+        return _login_failed("/")
+    next_url = pending.get("next", "/")
+    state = request.args.get("state", "")
+    if (
+        not hmac.compare_digest(str(pending.get("state", "")), state)
+        or time.time() - float(pending.get("at", 0)) > OAUTH_STATE_TTL
+        or request.args.get("error")
+        or not request.args.get("code")
+    ):
+        return _login_failed(next_url)
+    try:
+        tokens = exchange_google_code(request.args["code"], pending.get("verifier", ""))
+    except (OSError, ValueError, urllib.error.HTTPError) as exc:
+        current_app.logger.warning("Google token almaşinuvi işlamadi: %s", exc)
+        return _login_failed(next_url)
+    claims = decode_id_token(tokens.get("id_token", "") if isinstance(tokens, dict) else "")
+    if (
+        claims is None
+        or claims.get("iss") not in GOOGLE_ISSUERS
+        or claims.get("aud") != current_app.config["GOOGLE_CLIENT_ID"]
+        or not isinstance(claims.get("exp"), (int, float))
+        or claims["exp"] < time.time()
+        or not hmac.compare_digest(str(claims.get("nonce", "")), str(pending.get("nonce", "")))
+        or not str(claims.get("sub", "")).strip()
+    ):
+        return _login_failed(next_url)
+    name = clean_name(claims.get("name")) or clean_name(claims.get("given_name")) or "Google"
+    row = upsert_user("google", str(claims["sub"]), name, safe_avatar(claims.get("picture")))
+    login(row)
+    return redirect(safe_next(next_url))
+
+
+# ---------------------------------------------------------------- umumiy
+@bp.get("/me")
+def me():
+    username = bot_username() if bot_token() else ""
+    response = jsonify(
+        {
+            "ok": True,
+            "user": public_user(current_user()),
+            "providers": {
+                "telegram": bool(username and bot_id()),
+                "google": google_enabled(),
+            },
+            "telegram_bot": username,
+            "telegram_bot_id": bot_id() if username else None,
+        }
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@bp.post("/logout")
+def logout():
+    session.clear()
+    security.rotate_csrf()
+    return jsonify({"ok": True})
+
+
+def init_app(app):
+    app.config.setdefault("TELEGRAM_BOT_USERNAME", config.TELEGRAM_BOT_USERNAME)
+    app.config.setdefault("TELEGRAM_AUTH_MAX_AGE", config.TELEGRAM_AUTH_MAX_AGE)
+    app.config.setdefault("GOOGLE_CLIENT_ID", config.GOOGLE_CLIENT_ID)
+    app.config.setdefault("GOOGLE_CLIENT_SECRET", config.GOOGLE_CLIENT_SECRET)
+    app.register_blueprint(bp)

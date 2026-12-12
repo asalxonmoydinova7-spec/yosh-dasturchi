@@ -9,7 +9,9 @@ Firibgarlikdan himoya: tōḡri javoblar va amaliy topşiriqlarning kutilgan nat
 Uriniş (savollar rōyxati va variantlar tartibi) bazada saqlanadi, javoblar serverda tekşiriladi,
 har bir uriniş faqat bir marta yuboriladi, vaqt ham serverda nazorat qilinadi.
 
-Halol çeklov: saytda login yōq — sertifikat “şu ismli şaxs testdan ōtdi” degani, şaxsni tasdiqlamaydi.
+Ball va sertifikat faqat serverda hisoblanadi: brauzer faqat javoblarni yuboradi, “ball” kabi maydonlar e’tiborsiz qoladi.
+Kiriş ixtiyoriy: foydalanuvçi Telegram/Google orqali kirgan bōlsa, uriniş va sertifikat uning akkauntiga
+(user_id) boḡlanadi. Kirmagan bōlsa — sertifikat “şu ismli şaxs testdan ōtdi” degani, şaxsni tasdiqlamaydi.
 """
 
 import html
@@ -20,7 +22,6 @@ import re
 import secrets
 import threading
 import time
-import unicodedata
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -28,7 +29,9 @@ from pathlib import Path
 import markdown
 from flask import abort, current_app, jsonify, redirect, render_template, request, url_for
 
+import auth
 import community
+import security
 from i18n import DEFAULT_LANGUAGE, LANGUAGES, pick, translate
 from render import BLOCK_RE, inline, parse_quiz, render_markdown
 
@@ -331,9 +334,7 @@ def review_topics(topics, lang):
 
 # ---------------------------------------------------------------- yordamçilar
 def clean_name(value):
-    text = unicodedata.normalize("NFC", str(value or ""))
-    text = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C")
-    text = re.sub(r"\s+", " ", text).strip()[:60]
+    text = security.clean_text(value, 60, multiline=False)  # HTML teglar va boşqaruv belgilarisiz
     letters = sum(1 for ch in text if ch.isalpha())
     return text if len(text) >= 3 and letters >= 2 else ""
 
@@ -452,8 +453,10 @@ def api_start():
     db = community.get_db()
     _cleanup(db)
     db.execute(
-        "INSERT INTO exam_attempts (id, level, lang, name, questions, started_at, deadline) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (attempt_id, level, lang, name, json.dumps(entries), moment, moment + LEVELS[level]["minutes"] * 60),
+        "INSERT INTO exam_attempts (id, level, lang, name, questions, started_at, deadline, user_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (attempt_id, level, lang, name, json.dumps(entries), moment, moment + LEVELS[level]["minutes"] * 60,
+         auth.current_user_id()),
     )
     db.commit()
     row = db.execute("SELECT * FROM exam_attempts WHERE id = ?", (attempt_id,)).fetchone()
@@ -533,9 +536,9 @@ def api_submit(attempt_id):
             if db.execute("SELECT 1 FROM certificates WHERE id = ?", (cert_id,)).fetchone() is None:
                 break
         db.execute(
-            "INSERT INTO certificates (id, attempt_id, name, level, points, max_points, percent, lang, issued_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (cert_id, attempt_id, row["name"], level, points, total, percent, row["lang"], issued),
+            "INSERT INTO certificates (id, attempt_id, name, level, points, max_points, percent, lang, issued_at, user_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (cert_id, attempt_id, row["name"], level, points, total, percent, row["lang"], issued, row["user_id"]),
         )
         db.commit()
         cert = db.execute("SELECT * FROM certificates WHERE id = ?", (cert_id,)).fetchone()
@@ -564,7 +567,7 @@ def exam_js_strings(lang):
         "exam_err_name", "exam_too_many", "exam_py_loading", "exam_py_failed", "exam_py_running", "exam_py_silent",
         "exam_py_timeout", "exam_reset_code", "exam_points", "exam_unanswered", "exam_type_choice", "exam_type_output",
         "exam_type_bugline", "exam_type_code", "exam_line", "exam_sending", "err_generic", "exam_finished_already",
-        "exam_aborted_title", "exam_aborted_note", "exam_confirm_yes", "exam_confirm_no",
+        "exam_aborted_title", "exam_aborted_note", "exam_confirm_yes", "exam_confirm_no", "exam_copy_blocked",
         *(f"exam_aborted_{reason}" for reason in ABORT_REASONS),
     )
     return {key: translate(lang, key) for key in keys}

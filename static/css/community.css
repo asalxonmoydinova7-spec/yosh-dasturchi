@@ -154,6 +154,34 @@ a.review-target:hover { text-decoration: underline; }
   .look-panel { position: fixed; top: calc(var(--topbar) + 6px); right: 8px; left: 8px; width: auto; }
 }
 @media print {
-  .feedback, .contact-modal, .look-wrap, .contact-btn { display: none !important; }
+  .feedback, .contact-modal, .look-wrap, .contact-btn, .auth-slot, .auth-modal { display: none !important; }
   #main { zoom: 1; }
+}
+
+/* ============================================================ Ixtiyoriy kiriş (Telegram / Google) */
+.auth-slot { display: flex; align-items: center; flex-shrink: 0; }
+.btn-login { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.btn-login:hover, .btn-login:focus-visible { background: var(--accent); color: #fff; }
+.auth-user { display: inline-flex; align-items: center; gap: 8px; max-width: 220px; }
+.auth-avatar, .auth-initial { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; object-fit: cover; }
+.auth-initial { display: inline-grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; }
+.auth-initial[hidden], .auth-avatar[hidden] { display: none; }
+.auth-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+.auth-logout { font-size: 13px; white-space: nowrap; }
+.auth-modal { width: min(440px, calc(100vw - 24px)); padding: 0; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 30px 80px rgba(0, 0, 0, .3); }
+.auth-modal[open] { animation: look-in .2s ease; }
+.auth-modal::backdrop { background: rgba(10, 12, 25, .5); backdrop-filter: blur(3px); }
+.auth-body { padding: 18px 20px 20px; display: grid; gap: 12px; }
+.auth-body p { margin: 0; }
+.auth-provider { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); font: inherit; font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; transition: transform .1s, box-shadow .15s; }
+.auth-provider[hidden] { display: none; }
+.auth-provider:hover, .auth-provider:focus-visible { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
+.auth-telegram { background: #229ed9; border-color: #229ed9; color: #fff; }
+.auth-google { background: #fff; color: #1f1f1f; }
+.auth-guest { width: 100%; }
+.auth-privacy { font-size: 13px; }
+@media (max-width: 720px) {
+  .btn-login { padding: 6px 10px; }
+  .btn-login span:last-child, .auth-name { display: none; }
+  .auth-user { cursor: default; }
 }
