@@ -1,0 +1,17 @@
+{% macro post_button(action, label, cls='', confirm='', back='') %}
+  <form method="post" action="{{ action }}" class="inline-form"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    <button type="submit" class="btn {{ cls }}">{{ label }}</button>
+  </form>
+{% endmacro %}
+{% macro pager_nav(pager) %}
+  {% if pager.pages > 1 %}
+    <nav class="pager" aria-label="Sahifalar">
+      {% set args = request.args.to_dict() %}
+      {% if pager.page > 1 %}{% set _ = args.update({'page': pager.page - 1}) %}<a href="?{{ args|urlencode }}">← Oldingi</a>{% endif %}
+      <span>{{ pager.page }} / {{ pager.pages }} · jami {{ pager.total }}</span>
+      {% if pager.page < pager.pages %}{% set _ = args.update({'page': pager.page + 1}) %}<a href="?{{ args|urlencode }}">Keyingi →</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endmacro %}

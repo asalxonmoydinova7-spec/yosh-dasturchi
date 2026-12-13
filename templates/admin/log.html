@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import pager_nav with context %}
+{% block title %}Admin jurnali{% endblock %}
+{% block content %}
+<h1>Admin jurnali</h1>
+<p class="muted">Admin panelidagi har bir amal (kiriş, ōçiriş, bloklaş, notōḡri parol urinişlari) şu yerda saqlanadi.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Vaqt</th><th>Admin</th><th>Amal</th><th>Obyekt</th><th>Tafsilot</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr class="{% if r.action == 'login_failed' %}row-warn{% endif %}">
+      <td class="nowrap">{{ r.created_at|admintime }}</td><td>{{ r.admin }}</td><td><code>{{ r.action }}</code></td>
+      <td>{{ r.target }}</td><td class="text">{{ r.details }}</td><td class="nowrap muted">{{ r.ip }}</td>
+    </tr>
+  {% else %}<tr><td colspan="6" class="muted">Yozuv yōq.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ pager_nav(pager) }}
+{% endblock %}

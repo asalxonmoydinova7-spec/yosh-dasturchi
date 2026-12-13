@@ -1,0 +1,22 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import post_button, pager_nav with context %}
+{% block title %}Imtihonlar{% endblock %}
+{% block content %}
+<h1>Imtihon urinişlari <small class="muted">{{ pager.total }} ta</small></h1>
+<div class="table-wrap"><table>
+  <thead><tr><th>Boşlangan</th><th>Ism</th><th>Akkaunt</th><th>Daraja</th><th>Til</th><th>Holat</th><th>Sertifikat</th><th></th></tr></thead>
+  <tbody>
+  {% for a in rows %}
+    <tr>
+      <td class="nowrap">{{ a.started_at|admintime }}</td><td>{{ a.name }}</td>
+      <td>{% if a.uid %}<a href="{{ url_for('admin.user_detail', user_id=a.uid) }}">{{ a.account }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ a.level }}</td><td>{{ a.lang }}</td>
+      <td>{% if a.ended_reason %}<span class="tag tag-blocked">tōxtatilgan: {{ a.ended_reason }}</span>{% elif a.finished %}yakunlangan{% elif a.deadline < now %}vaqti tugagan{% else %}<span class="tag tag-login">davom etmoqda</span>{% endif %}</td>
+      <td>{% if a.cert_id %}<a href="/sertifikat/{{ a.cert_id }}" target="_blank" rel="noopener">{{ a.cert_id }}</a>{% endif %}</td>
+      <td>{{ post_button(url_for('admin.attempt_delete', attempt_id=a.id), 'Ōçiriş', 'btn-danger btn-sm', 'Uriniş ōçirilsinmi?', request.full_path) }}</td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="muted">Uriniş yōq.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ pager_nav(pager) }}
+{% endblock %}

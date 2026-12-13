@@ -12,6 +12,7 @@ from pathlib import Path
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_from_directory, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+import admin
 import auth
 import community
 import config
@@ -132,6 +133,8 @@ security.init_app(app)
 auth.init_app(app)
 # Foydalanuvçi ishlari akkauntda: tugatilgan darslar, yulduzlar, sozlamalar, oxirgi sahifa (/api/progress)
 progress.init_app(app)
+# Admin paneli: /admin/ (alohida login va parol, admin.py)
+admin.init_app(app)
 app.config.setdefault("SEO_CRAWLERS", config.SEO_CRAWLERS)
 app.config.setdefault("GOOGLE_SITE_VERIFICATION", config.GOOGLE_SITE_VERIFICATION)
 app.config.setdefault("YANDEX_VERIFICATION", config.YANDEX_VERIFICATION)

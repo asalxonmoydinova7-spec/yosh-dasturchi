@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Admin{% endblock %} — Yoş dasturçi</title>
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+</head>
+<body>
+{% from "admin/_macros.html" import post_button with context %}
+{% block body %}
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="{{ url_for('admin.dashboard') }}"><img src="{{ url_for('static', filename='icons/icon.svg') }}" alt="" width="30" height="30"> Admin</a>
+    <nav>
+      {% set items = [
+        ('admin.dashboard', '📊', 'Umumiy'),
+        ('admin.users', '👥', 'Foydalanuvçilar'),
+        ('admin.events', '🔑', 'Kiriş-çiqiş'),
+        ('admin.reviews', '💬', 'Fikrlar'),
+        ('admin.messages', '✉️', 'Xabarlar'),
+        ('admin.certificates', '🏅', 'Sertifikatlar'),
+        ('admin.attempts', '📝', 'Imtihonlar'),
+        ('admin.audit_log', '🛡️', 'Admin jurnali'),
+      ] %}
+      {% for endpoint, icon, label in items %}
+        <a href="{{ url_for(endpoint) }}" class="{% if request.endpoint == endpoint or (endpoint == 'admin.users' and request.endpoint == 'admin.user_detail') %}active{% endif %}">{{ icon }} {{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="side-foot">
+      <a href="/" target="_blank" rel="noopener">↗ Saytni oçiş</a>
+      {{ post_button(url_for('admin.logout'), 'Çiqiş', 'btn-ghost') }}
+    </div>
+  </aside>
+  <main class="main">
+    {% with messages = get_flashed_messages() %}
+      {% for message in messages %}<p class="flash" role="status">✓ {{ message }}</p>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+</body>
+</html>

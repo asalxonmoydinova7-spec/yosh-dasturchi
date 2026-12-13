@@ -1,0 +1,37 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import pager_nav with context %}
+{% block title %}Foydalanuvçilar{% endblock %}
+{% block content %}
+<h1>Foydalanuvçilar <small class="muted">{{ pager.total }} ta</small></h1>
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Ism yoki @username" maxlength="100">
+  <select name="provider">
+    <option value="">Barça usullar</option>
+    <option value="telegram"{% if provider == 'telegram' %} selected{% endif %}>Telegram</option>
+    <option value="google"{% if provider == 'google' %} selected{% endif %}>Google</option>
+  </select>
+  <label class="check"><input type="checkbox" name="blocked" value="1"{% if request.args.get('blocked') == '1' %} checked{% endif %}> faqat bloklanganlar</label>
+  <button class="btn" type="submit">Qidiriş</button>
+  <a class="btn btn-ghost" href="{{ url_for('admin.users_csv', **request.args.to_dict()) }}">⬇ CSV (Excel)</a>
+</form>
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th>Ism</th><th>Telegram / usul</th><th>Rōyxatdan ōtgan</th><th>Oxirgi kiriş</th><th>Oxirgi faollik</th><th>Kirişlar</th><th>Holat</th></tr></thead>
+  <tbody>
+  {% for u in rows %}
+    <tr>
+      <td>{{ u.id }}</td>
+      <td><a href="{{ url_for('admin.user_detail', user_id=u.id) }}">{% if u.avatar_url %}<img class="avatar" src="{{ u.avatar_url }}" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">{% endif %}{{ u.full_name or '—' }}</a></td>
+      <td>{% if u.username %}{{ u.username }}{% endif %} <span class="tag">{{ u.auth_provider }}</span></td>
+      <td class="nowrap">{{ u.created_at|admintime }}</td>
+      <td class="nowrap">{{ u.last_login_at|admintime }}</td>
+      <td class="nowrap">{% if u.last_seen_at and u.last_seen_at >= online_since %}<span class="tag tag-login">● onlayn</span>{% else %}{{ u.last_seen_at|admintime }}{% endif %}</td>
+      <td>{{ u.logins }}</td>
+      <td>{% if u.blocked %}<span class="tag tag-blocked">bloklangan</span>{% else %}faol{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="muted">Foydalanuvçi topilmadi.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{{ pager_nav(pager) }}
+{% endblock %}

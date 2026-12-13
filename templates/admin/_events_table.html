@@ -1,0 +1,15 @@
+<div class="table-wrap"><table>
+  <thead><tr><th>Vaqt</th><th>Foydalanuvçi</th><th>Hodisa</th><th>Usul</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td class="nowrap">{{ e.created_at|admintime }}</td>
+      <td>{% if e.full_name is not none %}<a href="{{ url_for('admin.user_detail', user_id=e.user_id) }}">{{ e.full_name }}</a> <span class="muted">{{ e.username }}</span>{% else %}<span class="muted">ōçirilgan akkaunt</span>{% endif %}</td>
+      <td><span class="tag tag-{{ e.event }}">{{ event_names.get(e.event, e.event) }}</span></td>
+      <td>{{ e.provider or e.auth_provider or '' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">Hozirça yozuv yōq.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>

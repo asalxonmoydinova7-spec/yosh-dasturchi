@@ -21,6 +21,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import threading
 import time
@@ -87,15 +88,30 @@ def error(code, status=400):
 # ---------------------------------------------------------------- foydalanuvçi va sessiya
 def _session_alive():
     """Kiriş faqat şu taşrif uçun: brauzer yopilsa yoki LOGIN_IDLE_MINUTES davomida sahifa oçilmasa,
-    sayt qayta oçilganda yana Telegram / Google tanlaş oynasi çiqadi."""
+    sayt qayta oçilganda yana Telegram / Google tanlaş oynasi çiqadi.
+    Natija: (sessiya tirikmi, “seen” hozir yangilandimi — oxirgi faollikni bazaga yoziş uçun)."""
     idle = current_app.config.get("LOGIN_IDLE_MINUTES", config.LOGIN_IDLE_MINUTES)
     now = time.time()
     seen = session.get("seen")
     if idle and (not isinstance(seen, (int, float)) or now - seen > idle * 60):
-        return False
+        return False, False
     if not isinstance(seen, (int, float)) or now - seen > 60:  # cookie har sōrovda emas, daqiqada bir yangilanadi
         session["seen"] = int(now)
-    return True
+        return True, True
+    return True, False
+
+
+def record_event(user_id, event, provider=""):
+    """Kiriş-çiqiş jurnali (admin paneli): login, logout, expired, blocked. Xato kirişni tōxtatmaydi."""
+    try:
+        db = community.get_db()
+        db.execute(
+            "INSERT INTO login_events (user_id, event, provider, created_at) VALUES (?, ?, ?, ?)",
+            (int(user_id), event, provider, now_iso()),
+        )
+        db.commit()
+    except Exception as exc:  # noqa: BLE001
+        current_app.logger.warning("Kiriş jurnaliga yozilmadi: %s", exc)
 
 
 def current_user():
@@ -104,17 +120,31 @@ def current_user():
         return g.yd_user
     user = None
     uid = session.get("uid")
-    if isinstance(uid, int) and not _session_alive():
-        # Yangi taşrif: uzoq vaqt faollik bōlmadi — qayta kiriş sōraladi (natijalar akkauntda saqlanadi)
-        session.pop("uid", None)
-        session.pop("seen", None)
-        uid = None
+    refreshed = False
     if isinstance(uid, int):
-        user = community.get_db().execute(
-            "SELECT id, auth_provider, provider_id, full_name, avatar_url FROM users WHERE id = ?", (uid,)
-        ).fetchone()
-        if user is None:  # foydalanuvçi bazadan ōçirilgan — sessiya ham tozalanadi
+        alive, refreshed = _session_alive()
+        if not alive:
+            # Yangi taşrif: uzoq vaqt faollik bōlmadi — qayta kiriş sōraladi (natijalar akkauntda saqlanadi)
+            record_event(uid, "expired")
             session.pop("uid", None)
+            session.pop("seen", None)
+            uid = None
+    if isinstance(uid, int):
+        db = community.get_db()
+        user = db.execute(
+            "SELECT id, auth_provider, provider_id, full_name, avatar_url, username, blocked FROM users WHERE id = ?",
+            (uid,),
+        ).fetchone()
+        if user is not None and user["blocked"]:  # admin bloklagan — darhol çiqarib yuboriladi
+            record_event(uid, "blocked", user["auth_provider"])
+            user = None
+            session.pop("uid", None)
+            session.pop("seen", None)
+        elif user is None:  # foydalanuvçi bazadan ōçirilgan — sessiya ham tozalanadi
+            session.pop("uid", None)
+        elif refreshed:
+            db.execute("UPDATE users SET last_seen_at = ? WHERE id = ?", (now_iso(), uid))
+            db.commit()
     g.yd_user = user
     return user
 
@@ -135,21 +165,22 @@ def public_user(user):
     }
 
 
-def upsert_user(provider, provider_id, full_name, avatar_url):
+def upsert_user(provider, provider_id, full_name, avatar_url, username=""):
     if provider not in PROVIDERS or not str(provider_id) or len(str(provider_id)) > 128:
         raise ValueError(provider)
     db = community.get_db()
     moment = now_iso()
     db.execute(
-        "INSERT INTO users (auth_provider, provider_id, full_name, avatar_url, created_at, last_login_at) "
-        "VALUES (?, ?, ?, ?, ?, ?) "
+        "INSERT INTO users (auth_provider, provider_id, full_name, avatar_url, username, created_at, last_login_at, "
+        "last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (auth_provider, provider_id) DO UPDATE SET "
-        "full_name = excluded.full_name, avatar_url = excluded.avatar_url, last_login_at = excluded.last_login_at",
-        (provider, str(provider_id), full_name, avatar_url, moment, moment),
+        "full_name = excluded.full_name, avatar_url = excluded.avatar_url, username = excluded.username, "
+        "last_login_at = excluded.last_login_at, last_seen_at = excluded.last_seen_at",
+        (provider, str(provider_id), full_name, avatar_url, username, moment, moment, moment),
     )
     db.commit()
     return db.execute(
-        "SELECT id, auth_provider, provider_id, full_name, avatar_url FROM users "
+        "SELECT id, auth_provider, provider_id, full_name, avatar_url, username, blocked FROM users "
         "WHERE auth_provider = ? AND provider_id = ?",
         (provider, str(provider_id)),
     ).fetchone()
@@ -157,12 +188,16 @@ def upsert_user(provider, provider_id, full_name, avatar_url):
 
 def login(user):
     """Sessiya fiksatsiyasiga qarşi: eski sessiya tōliq tozalanadi, yangi CSRF token beriladi."""
+    admin_session = session.get("admin")  # admin paneliga kirgan bōlsa — u saqlanib qoladi
     session.clear()
+    if admin_session:
+        session["admin"] = admin_session
     session.permanent = False  # brauzer yopilganda kiriş ham tugaydi — keyingi safar yana kiriş oynasi
     session["uid"] = int(user["id"])
     session["seen"] = int(time.time())
     security.rotate_csrf()
     g.yd_user = user
+    record_event(user["id"], "login", user["auth_provider"])
 
 
 # ---------------------------------------------------------------- Telegram
@@ -259,6 +294,12 @@ def verify_webapp(init_data, token):
     return user
 
 
+def _telegram_username(user):
+    """Telegram @username (bōlsa): faqat harf, raqam va “_”, 5–32 belgi."""
+    value = str(user.get("username") or "").strip().lstrip("@")
+    return "@" + value if re.fullmatch(r"[A-Za-z0-9_]{5,32}", value) else ""
+
+
 def _telegram_name(user):
     full = " ".join(part for part in (str(user.get("first_name") or ""), str(user.get("last_name") or "")) if part)
     return clean_name(full) or clean_name(user.get("username")) or "Telegram"
@@ -276,7 +317,12 @@ def telegram_login():
         user = verify_widget(data.get("telegram"), token)
     if user is None:
         return error("bad_signature", 403)
-    row = upsert_user("telegram", str(user["id"]), _telegram_name(user), safe_avatar(user.get("photo_url")))
+    row = upsert_user(
+        "telegram", str(user["id"]), _telegram_name(user), safe_avatar(user.get("photo_url")), _telegram_username(user)
+    )
+    if row["blocked"]:
+        record_event(row["id"], "blocked", "telegram")
+        return error("blocked", 403)
     login(row)
     return jsonify({"ok": True, "user": public_user(row)})
 
@@ -395,6 +441,9 @@ def google_callback():
         return _login_failed(next_url)
     name = clean_name(claims.get("name")) or clean_name(claims.get("given_name")) or "Google"
     row = upsert_user("google", str(claims["sub"]), name, safe_avatar(claims.get("picture")))
+    if row["blocked"]:
+        record_event(row["id"], "blocked", "google")
+        return _login_failed(next_url)
     login(row)
     return redirect(safe_next(next_url))
 
@@ -421,7 +470,13 @@ def me():
 
 @bp.post("/logout")
 def logout():
+    uid = session.get("uid")
+    if isinstance(uid, int):
+        record_event(uid, "logout")
+    admin_session = session.get("admin")
     session.clear()
+    if admin_session:
+        session["admin"] = admin_session
     security.rotate_csrf()
     return jsonify({"ok": True})
 
@@ -445,8 +500,8 @@ def login_required_now():
 
 def require_login():
     endpoint = request.endpoint
-    if endpoint is None or endpoint in PUBLIC_ENDPOINTS or endpoint.startswith("auth."):
-        return None
+    if endpoint is None or endpoint in PUBLIC_ENDPOINTS or endpoint.startswith(("auth.", "admin.")):
+        return None  # admin paneli — alohida login/parol bilan (admin.py)
     if not login_required_now() or current_user() is not None:
         return None
     import seo

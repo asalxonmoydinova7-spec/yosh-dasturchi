@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import post_button, pager_nav with context %}
+{% block title %}Xabarlar{% endblock %}
+{% block content %}
+<h1>Aloqa xabarlari <small class="muted">{{ pager.total }} ta</small></h1>
+<div class="table-wrap"><table>
+  <thead><tr><th>Vaqt</th><th>Kim</th><th>Aloqa</th><th>Mavzu</th><th>Matn</th><th></th></tr></thead>
+  <tbody>
+  {% for m in rows %}
+    <tr>
+      <td class="nowrap">{{ m.created_at|admintime }}</td><td>{{ m.name }}</td><td>{{ m.contact }}</td><td>{{ m.topic }}</td>
+      <td class="text">{{ m.text }}</td>
+      <td>{{ post_button(url_for('admin.message_delete', message_id=m.id), 'Ōçiriş', 'btn-danger btn-sm', 'Xabar ōçirilsinmi?', request.full_path) }}</td>
+    </tr>
+  {% else %}<tr><td colspan="6" class="muted">Xabar yōq.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{{ pager_nav(pager) }}
+{% endblock %}

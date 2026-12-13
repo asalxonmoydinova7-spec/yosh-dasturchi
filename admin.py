@@ -1,0 +1,515 @@
+"""Admin paneli: /admin/ — saytdagi barça ma’lumotlarni kōriş va boşqariş.
+
+Kiriş: alohida login va parol (Telegram/Google’dan mustaqil). Parolning ōzi saqlanmaydi — faqat xeşi
+(werkzeug scrypt) ADMIN_PASSWORD_HASH muhit ōzgaruvçisida. Xeş yaratiş: python tools/admin_password.py
+Sozlanmagan bōlsa, panel umuman yōq (/admin/ — 404).
+
+Imkoniyatlar:
+    /admin/                      — umumiy statistika va oxirgi kiriş-çiqişlar
+    /admin/users                 — foydalanuvçilar (ism, Telegram @username, kiriş soni, oxirgi faollik), CSV
+    /admin/users/<id>            — kiriş-çiqiş tarixi, natijalari, sertifikatlari; bloklaş, natijani tozalaş, ōçiriş
+    /admin/events                — kiriş-çiqiş jurnali (login, logout, expired, blocked)
+    /admin/reviews               — fikrlar: yaşiriş / kōrsatiş / ōçiriş
+    /admin/messages              — aloqa xabarlari: ōçiriş
+    /admin/certificates          — sertifikatlar: ōçiriş (tekşiriş sahifasi “topilmadi” deydi)
+    /admin/attempts              — imtihon urinişlari: ōçiriş
+    /admin/log                   — adminning barça amallari (audit)
+
+Himoya: CSRF (har bir forma), login sahifasiga IP bōyiça limit (security.RATE_RULES) va 15 daqiqada
+10 ta xato urinişdan keyin vaqtinçalik bloklaş, sessiya ADMIN_IDLE_MINUTES harakatsizlikda va 8 soatdan
+keyin tugaydi, parol almaştirilsa barça admin sessiyalari bekor bōladi, sahifalar keşlanmaydi va
+qidiruvga çiqmaydi, har bir amal admin_log jadvaliga yoziladi, kirişlar haqida Telegram’ga xabar.
+"""
+
+import csv
+import hashlib
+import hmac
+import io
+import json
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+
+from flask import (
+    Blueprint, Response, abort, current_app, flash, redirect, render_template, request, session, url_for,
+)
+from werkzeug.security import check_password_hash
+
+import auth
+import community
+import config
+import security
+
+bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+PAGE_SIZE = 50
+LOCAL_TZ = timezone(timedelta(hours=5))  # Toşkent vaqti (UTC+5)
+FAIL_LIMIT, FAIL_WINDOW = 10, 15 * 60
+EVENT_NAMES = {
+    "login": "Kirdi", "logout": "Çiqdi", "expired": "Sessiya tugadi (harakatsizlik)", "blocked": "Bloklangan — kiritilmadi",
+}
+_fail_lock = threading.Lock()
+_failures = {}  # ip → [vaqtlar]
+
+
+# ---------------------------------------------------------------- sozlama va sessiya
+def enabled():
+    return bool(current_app.config.get("ADMIN_USERNAME") and current_app.config.get("ADMIN_PASSWORD_HASH"))
+
+
+def _fingerprint():
+    """Parol xeşining izi: parol almaştirilsa, eski admin sessiyalari avtomatik bekor bōladi."""
+    return hashlib.sha256(current_app.config["ADMIN_PASSWORD_HASH"].encode()).hexdigest()[:16]
+
+
+def current_admin():
+    data = session.get("admin")
+    if not isinstance(data, dict) or not enabled():
+        return None
+    now = time.time()
+    idle = current_app.config.get("ADMIN_IDLE_MINUTES", config.ADMIN_IDLE_MINUTES) * 60
+    if (
+        data.get("u") != current_app.config["ADMIN_USERNAME"]
+        or data.get("h") != _fingerprint()
+        or now - float(data.get("t", 0)) > config.ADMIN_MAX_HOURS * 3600
+        or now - float(data.get("s", 0)) > idle
+    ):
+        session.pop("admin", None)
+        return None
+    if now - float(data.get("s", 0)) > 30:
+        session["admin"] = {**data, "s": int(now)}
+    return data["u"]
+
+
+def log_action(action, target="", details=""):
+    db = community.get_db()
+    db.execute(
+        "INSERT INTO admin_log (admin, action, target, details, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (session.get("admin", {}).get("u", "?") if isinstance(session.get("admin"), dict) else "?",
+         action, str(target)[:200], str(details)[:500], community.client_ip(), community.now_iso()),
+    )
+    db.commit()
+
+
+def _too_many_failures(ip):
+    now = time.time()
+    with _fail_lock:
+        recent = [moment for moment in _failures.get(ip, []) if now - moment < FAIL_WINDOW]
+        _failures[ip] = recent
+        return len(recent) >= FAIL_LIMIT
+
+
+def _remember_failure(ip):
+    with _fail_lock:
+        _failures.setdefault(ip, []).append(time.time())
+
+
+@bp.before_request
+def _guard():
+    if not enabled():
+        abort(404)
+    if request.endpoint in ("admin.login", "admin.static"):
+        return None
+    if current_admin() is None:
+        return redirect(url_for("admin.login", next=request.path))
+    return None
+
+
+@bp.after_request
+def _no_cache(response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
+# ---------------------------------------------------------------- yordamçilar
+def _page():
+    try:
+        return max(1, int(request.args.get("page", 1)))
+    except ValueError:
+        return 1
+
+
+def _paged(sql, params, count_sql):
+    db = community.get_db()
+    page = _page()
+    total = db.execute(count_sql, params).fetchone()[0]
+    rows = db.execute(f"{sql} LIMIT ? OFFSET ?", (*params, PAGE_SIZE, (page - 1) * PAGE_SIZE)).fetchall()
+    return rows, {"page": page, "pages": max(1, -(-total // PAGE_SIZE)), "total": total}
+
+
+def _iso_ago(**delta):
+    return (datetime.now(timezone.utc) - timedelta(**delta)).replace(microsecond=0).isoformat()
+
+
+def _like(text):
+    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").lower() + "%"
+
+
+@bp.app_template_filter("admintime")
+def admintime(value):
+    """ISO (UTC) yoki unix vaqt → Toşkent vaqti “14.12.2026 09:41”."""
+    if value in (None, ""):
+        return "—"
+    try:
+        if isinstance(value, (int, float)):
+            moment = datetime.fromtimestamp(float(value), timezone.utc)
+        else:
+            moment = datetime.fromisoformat(str(value))
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=timezone.utc)
+        return moment.astimezone(LOCAL_TZ).strftime("%d.%m.%Y %H:%M")
+    except (ValueError, OSError, OverflowError):
+        return str(value)
+
+
+def _progress_summary(raw):
+    try:
+        data = json.loads(raw or "{}")
+    except ValueError:
+        return {"done": 0, "stars": 0}
+    stars = sum(
+        int(value) for levels in (data.get("stars") or {}).values() if isinstance(levels, list)
+        for value in levels if isinstance(value, (int, float))
+    )
+    return {"done": len(data.get("done") or []), "stars": stars, "last": (data.get("last") or {}).get("path", "")}
+
+
+def _safe_admin_path(value, default):
+    """Faqat admin panelining ōzidagi manzil (oçiq yōnaltirişga qarşi)."""
+    value = auth.safe_next(value, "")
+    return value if value == "/admin" or value.startswith(("/admin/", "/admin?")) else default
+
+
+def _back(default):
+    return redirect(_safe_admin_path(request.form.get("back"), default))
+
+
+# ---------------------------------------------------------------- kiriş
+@bp.route("/login", methods=["GET", "POST"])
+def login():
+    if current_admin():
+        return redirect(url_for("admin.dashboard"))
+    error = ""
+    if request.method == "POST":
+        ip = community.client_ip()
+        if _too_many_failures(ip):
+            error = "Juda kōp notōḡri uriniş. 15 daqiqadan keyin qayta urinib kōring."
+        else:
+            username = request.form.get("username", "")[:100]
+            password = request.form.get("password", "")[:200]
+            # Ikkala tekşiruv ham doim bajariladi — javob vaqti login tōḡri/notōḡriligini oçib bermasin
+            name_ok = hmac.compare_digest(username.encode(), current_app.config["ADMIN_USERNAME"].encode())
+            pass_ok = check_password_hash(current_app.config["ADMIN_PASSWORD_HASH"], password)
+            if name_ok and pass_ok:
+                security.rotate_csrf()
+                now = int(time.time())
+                session["admin"] = {"u": current_app.config["ADMIN_USERNAME"], "h": _fingerprint(), "t": now, "s": now}
+                log_action("login")
+                community.send_telegram(f"🔐 Admin paneliga kirildi\nIP: {community.esc(ip)}")
+                return redirect(_safe_admin_path(request.args.get("next"), url_for("admin.dashboard")))
+            _remember_failure(ip)
+            db = community.get_db()
+            db.execute(
+                "INSERT INTO admin_log (admin, action, target, details, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                ("?", "login_failed", username[:60], "", ip, community.now_iso()),
+            )
+            db.commit()
+            error = "Login yoki parol notōḡri."
+    return render_template("admin/login.html", error=error), (401 if error else 200)
+
+
+@bp.post("/logout")
+def logout():
+    log_action("logout")
+    session.pop("admin", None)
+    return redirect(url_for("admin.login"))
+
+
+# ---------------------------------------------------------------- umumiy
+@bp.get("/")
+def dashboard():
+    db = community.get_db()
+    one = lambda sql, *p: db.execute(sql, p).fetchone()[0]  # noqa: E731
+    today = datetime.now(LOCAL_TZ).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    today_iso = today.replace(microsecond=0).isoformat()
+    stats = {
+        "users": one("SELECT COUNT(*) FROM users"),
+        "telegram": one("SELECT COUNT(*) FROM users WHERE auth_provider = 'telegram'"),
+        "google": one("SELECT COUNT(*) FROM users WHERE auth_provider = 'google'"),
+        "blocked": one("SELECT COUNT(*) FROM users WHERE blocked = 1"),
+        "online": one("SELECT COUNT(*) FROM users WHERE last_seen_at >= ?", _iso_ago(minutes=5)),
+        "today": one("SELECT COUNT(*) FROM users WHERE last_seen_at >= ?", today_iso),
+        "new_week": one("SELECT COUNT(*) FROM users WHERE created_at >= ?", _iso_ago(days=7)),
+        "logins_today": one("SELECT COUNT(*) FROM login_events WHERE event = 'login' AND created_at >= ?", today_iso),
+        "reviews": one("SELECT COUNT(*) FROM reviews"),
+        "reviews_hidden": one("SELECT COUNT(*) FROM reviews WHERE hidden = 1"),
+        "messages": one("SELECT COUNT(*) FROM messages"),
+        "attempts": one("SELECT COUNT(*) FROM exam_attempts"),
+        "certificates": one("SELECT COUNT(*) FROM certificates"),
+    }
+    events = db.execute(
+        "SELECT e.event, e.provider, e.created_at, e.user_id, u.full_name, u.username, u.auth_provider "
+        "FROM login_events e LEFT JOIN users u ON u.id = e.user_id ORDER BY e.id DESC LIMIT 15"
+    ).fetchall()
+    return render_template("admin/dashboard.html", stats=stats, events=events, event_names=EVENT_NAMES)
+
+
+# ---------------------------------------------------------------- foydalanuvçilar
+USER_COLUMNS = (
+    "u.id, u.auth_provider, u.provider_id, u.full_name, u.username, u.avatar_url, u.created_at, "
+    "u.last_login_at, u.last_seen_at, u.blocked, "
+    "(SELECT COUNT(*) FROM login_events e WHERE e.user_id = u.id AND e.event = 'login') AS logins"
+)
+
+
+def _user_filter():
+    q = request.args.get("q", "").strip()[:100]
+    provider = request.args.get("provider", "")
+    where, params = ["1 = 1"], []
+    if q:
+        where.append("(LOWER(u.full_name) LIKE ? ESCAPE '\\' OR LOWER(u.username) LIKE ? ESCAPE '\\')")
+        params += [_like(q), _like(q)]
+    if provider in ("telegram", "google"):
+        where.append("u.auth_provider = ?")
+        params.append(provider)
+    if request.args.get("blocked") == "1":
+        where.append("u.blocked = 1")
+    return " AND ".join(where), params, q, provider
+
+
+@bp.get("/users")
+def users():
+    where, params, q, provider = _user_filter()
+    rows, pager = _paged(
+        f"SELECT {USER_COLUMNS} FROM users u WHERE {where} ORDER BY u.last_seen_at DESC, u.id DESC",
+        params, f"SELECT COUNT(*) FROM users u WHERE {where}",
+    )
+    online_since = _iso_ago(minutes=5)
+    return render_template("admin/users.html", rows=rows, pager=pager, q=q, provider=provider,
+                           online_since=online_since)
+
+
+def _csv_cell(value):
+    """CSV injection’ga qarşi: Excel formula deb tuşunmasligi uçun."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+@bp.get("/users.csv")
+def users_csv():
+    where, params, _q, _p = _user_filter()
+    rows = community.get_db().execute(
+        f"SELECT {USER_COLUMNS} FROM users u WHERE {where} ORDER BY u.id", params
+    ).fetchall()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["ID", "Ism", "Telegram username", "Usul", "Ro‘yxatdan o‘tgan", "Oxirgi kirish",
+                     "Oxirgi faollik", "Kirişlar soni", "Bloklangan"])
+    for row in rows:
+        writer.writerow([_csv_cell(v) for v in (
+            row["id"], row["full_name"], row["username"], row["auth_provider"], admintime(row["created_at"]),
+            admintime(row["last_login_at"]), admintime(row["last_seen_at"]), row["logins"],
+            "ha" if row["blocked"] else "yōq",
+        )])
+    log_action("export_users", details=f"{len(rows)} ta")
+    return Response("﻿" + out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=foydalanuvchilar.csv"})
+
+
+def _user_or_404(user_id):
+    row = community.get_db().execute(f"SELECT {USER_COLUMNS} FROM users u WHERE u.id = ?", (user_id,)).fetchone()
+    if row is None:
+        abort(404)
+    return row
+
+
+@bp.get("/users/<int:user_id>")
+def user_detail(user_id):
+    user = _user_or_404(user_id)
+    db = community.get_db()
+    events = db.execute(
+        "SELECT event, provider, created_at FROM login_events WHERE user_id = ? ORDER BY id DESC LIMIT 200",
+        (user_id,),
+    ).fetchall()
+    progress = db.execute("SELECT data, updated_at FROM user_progress WHERE user_id = ?", (user_id,)).fetchone()
+    certificates = db.execute(
+        "SELECT id, name, level, percent, issued_at FROM certificates WHERE user_id = ? ORDER BY issued_at DESC",
+        (user_id,),
+    ).fetchall()
+    attempts = db.execute(
+        "SELECT id, level, name, started_at, finished, ended_reason FROM exam_attempts WHERE user_id = ? "
+        "ORDER BY started_at DESC LIMIT 50", (user_id,),
+    ).fetchall()
+    return render_template(
+        "admin/user.html", user=user, events=events, event_names=EVENT_NAMES,
+        progress=_progress_summary(progress["data"]) if progress else None,
+        progress_at=progress["updated_at"] if progress else None,
+        certificates=certificates, attempts=attempts,
+    )
+
+
+@bp.post("/users/<int:user_id>/<action>")
+def user_action(user_id, action):
+    user = _user_or_404(user_id)
+    db = community.get_db()
+    label = f"#{user_id} {user['full_name']} {user['username']}".strip()
+    if action == "block":
+        db.execute("UPDATE users SET blocked = 1 WHERE id = ?", (user_id,))
+        flash(f"{user['full_name']} bloklandi — endi saytga kira olmaydi.")
+    elif action == "unblock":
+        db.execute("UPDATE users SET blocked = 0 WHERE id = ?", (user_id,))
+        flash(f"{user['full_name']} blokdan çiqarildi.")
+    elif action == "reset-progress":
+        db.execute("DELETE FROM user_progress WHERE user_id = ?", (user_id,))
+        flash("Ōquv natijalari (darslar, yulduzlar) tozalandi.")
+    elif action == "delete":
+        db.execute("DELETE FROM user_progress WHERE user_id = ?", (user_id,))
+        db.execute("DELETE FROM login_events WHERE user_id = ?", (user_id,))
+        # Sertifikat va urinişlar ōçmaydi (alohida boşqariladi), faqat akkauntdan uziladi
+        db.execute("UPDATE certificates SET user_id = NULL WHERE user_id = ?", (user_id,))
+        db.execute("UPDATE exam_attempts SET user_id = NULL WHERE user_id = ?", (user_id,))
+        db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        db.commit()
+        log_action("user_delete", label)
+        flash(f"Akkaunt ōçirildi: {user['full_name']}.")
+        return redirect(url_for("admin.users"))
+    else:
+        abort(404)
+    db.commit()
+    log_action(f"user_{action.replace('-', '_')}", label)
+    return redirect(url_for("admin.user_detail", user_id=user_id))
+
+
+# ---------------------------------------------------------------- kiriş-çiqiş jurnali
+@bp.get("/events")
+def events():
+    event = request.args.get("event", "")
+    where, params = "1 = 1", []
+    if event in EVENT_NAMES:
+        where, params = "e.event = ?", [event]
+    rows, pager = _paged(
+        "SELECT e.id, e.event, e.provider, e.created_at, e.user_id, u.full_name, u.username, u.auth_provider "
+        f"FROM login_events e LEFT JOIN users u ON u.id = e.user_id WHERE {where} ORDER BY e.id DESC",
+        params, f"SELECT COUNT(*) FROM login_events e WHERE {where}",
+    )
+    return render_template("admin/events.html", rows=rows, pager=pager, event=event, event_names=EVENT_NAMES)
+
+
+# ---------------------------------------------------------------- fikrlar, xabarlar
+@bp.get("/reviews")
+def reviews():
+    status = request.args.get("status", "")
+    where = {"hidden": "hidden = 1", "visible": "hidden = 0"}.get(status, "1 = 1")
+    rows, pager = _paged(f"SELECT * FROM reviews WHERE {where} ORDER BY id DESC", (),
+                         f"SELECT COUNT(*) FROM reviews WHERE {where}")
+    return render_template("admin/reviews.html", rows=rows, pager=pager, status=status)
+
+
+@bp.post("/reviews/<int:review_id>/<action>")
+def review_action(review_id, action):
+    db = community.get_db()
+    row = db.execute("SELECT id, name, text FROM reviews WHERE id = ?", (review_id,)).fetchone()
+    if row is None:
+        abort(404)
+    if action == "hide":
+        db.execute("UPDATE reviews SET hidden = 1 WHERE id = ?", (review_id,))
+        flash("Fikr yaşirildi.")
+    elif action == "show":
+        db.execute("UPDATE reviews SET hidden = 0 WHERE id = ?", (review_id,))
+        flash("Fikr qayta kōrsatildi.")
+    elif action == "delete":
+        db.execute("DELETE FROM reviews WHERE id = ?", (review_id,))
+        flash("Fikr ōçirildi.")
+    else:
+        abort(404)
+    db.commit()
+    log_action(f"review_{action}", f"#{review_id} {row['name']}", row["text"][:120])
+    return _back(url_for("admin.reviews"))
+
+
+@bp.get("/messages")
+def messages():
+    rows, pager = _paged("SELECT * FROM messages ORDER BY id DESC", (), "SELECT COUNT(*) FROM messages")
+    return render_template("admin/messages.html", rows=rows, pager=pager)
+
+
+@bp.post("/messages/<int:message_id>/delete")
+def message_delete(message_id):
+    db = community.get_db()
+    row = db.execute("SELECT id, name, text FROM messages WHERE id = ?", (message_id,)).fetchone()
+    if row is None:
+        abort(404)
+    db.execute("DELETE FROM messages WHERE id = ?", (message_id,))
+    db.commit()
+    log_action("message_delete", f"#{message_id} {row['name']}", row["text"][:120])
+    flash("Xabar ōçirildi.")
+    return _back(url_for("admin.messages"))
+
+
+# ---------------------------------------------------------------- imtihon va sertifikatlar
+@bp.get("/certificates")
+def certificates():
+    q = request.args.get("q", "").strip()[:100]
+    where, params = "1 = 1", []
+    if q:
+        where, params = "(LOWER(c.id) LIKE ? ESCAPE '\\' OR LOWER(c.name) LIKE ? ESCAPE '\\')", [_like(q), _like(q)]
+    rows, pager = _paged(
+        "SELECT c.*, u.full_name AS account, u.username FROM certificates c LEFT JOIN users u ON u.id = c.user_id "
+        f"WHERE {where} ORDER BY c.issued_at DESC",
+        params, f"SELECT COUNT(*) FROM certificates c WHERE {where}",
+    )
+    return render_template("admin/certificates.html", rows=rows, pager=pager, q=q)
+
+
+@bp.post("/certificates/<cert_id>/delete")
+def certificate_delete(cert_id):
+    db = community.get_db()
+    row = db.execute("SELECT id, name, level, percent FROM certificates WHERE id = ?", (cert_id,)).fetchone()
+    if row is None:
+        abort(404)
+    db.execute("DELETE FROM certificates WHERE id = ?", (cert_id,))
+    db.commit()
+    log_action("certificate_delete", row["id"], f"{row['name']}, {row['level']}, {row['percent']}%")
+    flash(f"Sertifikat {row['id']} ōçirildi — tekşiriş sahifasi endi uni “topilmadi” deb kōrsatadi.")
+    return _back(url_for("admin.certificates"))
+
+
+@bp.get("/attempts")
+def attempts():
+    rows, pager = _paged(
+        "SELECT a.id, a.level, a.lang, a.name, a.started_at, a.deadline, a.finished, a.ended_reason, "
+        "u.full_name AS account, u.id AS uid, c.id AS cert_id FROM exam_attempts a "
+        "LEFT JOIN users u ON u.id = a.user_id LEFT JOIN certificates c ON c.attempt_id = a.id "
+        "ORDER BY a.started_at DESC",
+        (), "SELECT COUNT(*) FROM exam_attempts",
+    )
+    return render_template("admin/attempts.html", rows=rows, pager=pager, now=time.time())
+
+
+@bp.post("/attempts/<attempt_id>/delete")
+def attempt_delete(attempt_id):
+    db = community.get_db()
+    row = db.execute("SELECT id, name, level FROM exam_attempts WHERE id = ?", (attempt_id,)).fetchone()
+    if row is None:
+        abort(404)
+    db.execute("DELETE FROM exam_attempts WHERE id = ?", (attempt_id,))
+    db.commit()
+    log_action("attempt_delete", row["id"], f"{row['name']}, {row['level']}")
+    flash("Imtihon urinişi ōçirildi (sertifikat bōlsa, u alohida qoladi).")
+    return _back(url_for("admin.attempts"))
+
+
+# ---------------------------------------------------------------- audit
+@bp.get("/log")
+def audit_log():
+    rows, pager = _paged("SELECT * FROM admin_log ORDER BY id DESC", (), "SELECT COUNT(*) FROM admin_log")
+    return render_template("admin/log.html", rows=rows, pager=pager)
+
+
+def init_app(app):
+    app.config.setdefault("ADMIN_USERNAME", config.ADMIN_USERNAME)
+    app.config.setdefault("ADMIN_PASSWORD_HASH", config.ADMIN_PASSWORD_HASH)
+    app.config.setdefault("ADMIN_IDLE_MINUTES", config.ADMIN_IDLE_MINUTES)
+    app.config.setdefault("RATE_LIMIT_ADMIN", config.RATE_LIMIT_ADMIN)
+    app.register_blueprint(bp)

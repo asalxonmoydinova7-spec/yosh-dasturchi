@@ -190,3 +190,17 @@ Saytni kirmasdan ham ōqiş mumkin. Yuqori paneldagi “🔑 Kiriş” tugmasi f
 Himoya: barça POST sōrovlarda CSRF token, kiriş/şarh/imtihon uçun IP bōyiça daqiqalik limit
 (`RATE_LIMIT_AUTH=15`, `RATE_LIMIT_COMMENTS=10`, `RATE_LIMIT_EXAM=30`), CSP va boşqa xavfsizlik sarlavhalari,
 foydalanuvçi matnidan HTML teglarni olib taşlaş. Imtihon balli va sertifikat faqat serverda hisoblanadi.
+
+## Admin paneli (/admin/)
+
+Panel alohida login va parol bilan oçiladi (Telegram/Google kirişidan mustaqil). Sozlaş:
+
+1. Kompyuterda: `python tools/admin_password.py` — login va parolni sōraydi (parol ekranda kōrinmaydi),
+   `ADMIN_USERNAME=...` va `ADMIN_PASSWORD_HASH=...` qatorlarini çiqaradi. Parolning ōzi heç qayerga yozilmaydi.
+2. Render → Service → **Environment** → şu ikki qiymatni kiriting → *Save changes* (sayt qayta işga tuşadi).
+3. `https://<sayt>/admin/` — login va parol bilan kiring.
+
+Panelda: foydalanuvçilar soni, ism-familiyasi, Telegram @username, kiriş-çiqiş tarixi, onlayn foydalanuvçilar;
+fikrlarni yaşiriş/ōçiriş, xabarlar, sertifikatlar va imtihon urinişlarini ōçiriş; foydalanuvçini bloklaş,
+natijasini tozalaş yoki akkauntini ōçiriş; CSV eksport; adminning barça amallari jurnali.
+Qiymatlar kiritilmagan bōlsa, `/admin/` 404 qaytaradi. Parolni almaştirsangiz, eski admin sessiyalari bekor bōladi.

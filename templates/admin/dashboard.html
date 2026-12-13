@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+{% block title %}Umumiy{% endblock %}
+{% block content %}
+<h1>Umumiy holat</h1>
+<div class="cards">
+  <a class="card" href="{{ url_for('admin.users') }}"><b>{{ stats.users }}</b><span>foydalanuvçi</span><small>Telegram: {{ stats.telegram }} · Google: {{ stats.google }}</small></a>
+  <div class="card card-green"><b>{{ stats.online }}</b><span>hozir saytda</span><small>oxirgi 5 daqiqada faol</small></div>
+  <div class="card"><b>{{ stats.today }}</b><span>bugun kirgan</span><small>bugungi kirişlar: {{ stats.logins_today }}</small></div>
+  <div class="card"><b>{{ stats.new_week }}</b><span>yangi (7 kun)</span><small>bloklangan: {{ stats.blocked }}</small></div>
+  <a class="card" href="{{ url_for('admin.reviews') }}"><b>{{ stats.reviews }}</b><span>fikr</span><small>yaşirilgan: {{ stats.reviews_hidden }}</small></a>
+  <a class="card" href="{{ url_for('admin.messages') }}"><b>{{ stats.messages }}</b><span>xabar</span></a>
+  <a class="card" href="{{ url_for('admin.attempts') }}"><b>{{ stats.attempts }}</b><span>imtihon urinişi</span></a>
+  <a class="card" href="{{ url_for('admin.certificates') }}"><b>{{ stats.certificates }}</b><span>sertifikat</span></a>
+</div>
+<h2>Oxirgi kiriş va çiqişlar <a class="more" href="{{ url_for('admin.events') }}">barçasi →</a></h2>
+{% include "admin/_events_table.html" %}
+{% endblock %}

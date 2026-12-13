@@ -136,6 +136,17 @@ SEO_CRAWLERS = _env_flag("SEO_CRAWLERS", True)
 GOOGLE_SITE_VERIFICATION = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()
 YANDEX_VERIFICATION = os.environ.get("YANDEX_VERIFICATION", "").strip()
 
+# Admin paneli (/admin/): login va parol XEŞI. Parolning ōzi heç qayerda saqlanmaydi.
+# Xeş yaratiş: python tools/admin_password.py  → çiqqan ikki qatorni .env ga yoki Render panelidagi
+# Environment bōlimiga qōying. Ikkalasi ham bōlmasa, admin paneli ōçiq (/admin/ — 404).
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "").strip()
+ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH", "").strip()
+# Admin sessiyasi: şunça daqiqa harakatsizlikdan keyin, yoki kirgandan 8 soat ōtgaç qayta login sōraladi
+ADMIN_IDLE_MINUTES = int(os.environ.get("ADMIN_IDLE_MINUTES", "30") or 30)
+ADMIN_MAX_HOURS = 8
+# Login sahifasiga bitta IP’dan daqiqasiga neça urinişga ruxsat (parolni terib topişga qarşi)
+RATE_LIMIT_ADMIN = int(os.environ.get("RATE_LIMIT_ADMIN", "5") or 5)
+
 # Bitta IP’dan daqiqasiga ruxsat etilgan sōrovlar (DDoS va spamga qarşi).
 # Imtihon uçun limit kattaroq: bitta maktab sinfi (30 ōquvçi) odatda bitta IP ortida bōladi.
 RATE_LIMIT_AUTH = int(os.environ.get("RATE_LIMIT_AUTH", "15") or 15)

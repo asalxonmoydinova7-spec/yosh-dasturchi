@@ -1,0 +1,64 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import post_button with context %}
+{% block title %}{{ user.full_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.users') }}">← Foydalanuvçilar</a></p>
+<div class="profile">
+  {% if user.avatar_url %}<img class="avatar-lg" src="{{ user.avatar_url }}" alt="" width="72" height="72" referrerpolicy="no-referrer">{% endif %}
+  <div>
+    <h1>{{ user.full_name or '—' }} {% if user.blocked %}<span class="tag tag-blocked">bloklangan</span>{% endif %}</h1>
+    <p class="muted">{% if user.username %}{{ user.username }} · {% endif %}{{ user.auth_provider }} · ID {{ user.provider_id }} · ichki #{{ user.id }}</p>
+  </div>
+</div>
+<dl class="facts">
+  <div><dt>Rōyxatdan ōtgan</dt><dd>{{ user.created_at|admintime }}</dd></div>
+  <div><dt>Oxirgi kiriş</dt><dd>{{ user.last_login_at|admintime }}</dd></div>
+  <div><dt>Oxirgi faollik</dt><dd>{{ user.last_seen_at|admintime }}</dd></div>
+  <div><dt>Kirişlar soni</dt><dd>{{ user.logins }}</dd></div>
+  <div><dt>Ōqilgan darslar</dt><dd>{{ progress.done if progress else 0 }}</dd></div>
+  <div><dt>Ōyin yulduzlari</dt><dd>{{ progress.stars if progress else 0 }} ★</dd></div>
+</dl>
+{% if progress and progress.last %}<p class="muted">Oxirgi ōqigan sahifasi: <a href="{{ progress.last }}" target="_blank" rel="noopener">{{ progress.last }}</a> ({{ progress_at|admintime }})</p>{% endif %}
+
+<div class="actions">
+  {% if user.blocked %}
+    {{ post_button(url_for('admin.user_action', user_id=user.id, action='unblock'), 'Blokdan çiqariş') }}
+  {% else %}
+    {{ post_button(url_for('admin.user_action', user_id=user.id, action='block'), 'Bloklaş', 'btn-warn', 'Foydalanuvçi bloklansinmi? U saytga kira olmay qoladi.') }}
+  {% endif %}
+  {{ post_button(url_for('admin.user_action', user_id=user.id, action='reset-progress'), 'Natijalarini tozalaş', 'btn-warn', 'Ōqilgan darslar va ōyin yulduzlari ōçirilsinmi?') }}
+  {{ post_button(url_for('admin.user_action', user_id=user.id, action='delete'), 'Akkauntni ōçiriş', 'btn-danger', 'Akkaunt, natijalar va kiriş tarixi butunlay ōçirilsinmi? Sertifikatlar qoladi.') }}
+</div>
+
+<h2>Sertifikatlari</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Raqam</th><th>Ism</th><th>Daraja</th><th>Natija</th><th>Berilgan</th><th></th></tr></thead>
+  <tbody>
+  {% for c in certificates %}
+    <tr><td><a href="/sertifikat/{{ c.id }}" target="_blank" rel="noopener">{{ c.id }}</a></td><td>{{ c.name }}</td><td>{{ c.level }}</td><td>{{ c.percent }}%</td><td class="nowrap">{{ c.issued_at|admintime }}</td>
+      <td>{{ post_button(url_for('admin.certificate_delete', cert_id=c.id), 'Ōçiriş', 'btn-danger btn-sm', 'Sertifikat ' ~ c.id ~ ' ōçirilsinmi?', request.path) }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Sertifikat yōq.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Imtihon urinişlari</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Boşlangan</th><th>Daraja</th><th>Ism</th><th>Holat</th></tr></thead>
+  <tbody>
+  {% for a in attempts %}
+    <tr><td class="nowrap">{{ a.started_at|admintime }}</td><td>{{ a.level }}</td><td>{{ a.name }}</td>
+      <td>{% if a.ended_reason %}<span class="tag tag-blocked">tōxtatilgan: {{ a.ended_reason }}</span>{% elif a.finished %}yakunlangan{% else %}tugallanmagan{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Uriniş yōq.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Kiriş va çiqiş tarixi <small class="muted">(oxirgi 200)</small></h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Vaqt</th><th>Hodisa</th><th>Usul</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr><td class="nowrap">{{ e.created_at|admintime }}</td><td><span class="tag tag-{{ e.event }}">{{ event_names.get(e.event, e.event) }}</span></td><td>{{ e.provider }}</td></tr>
+  {% else %}<tr><td colspan="3" class="muted">Yozuv yōq (jurnal 14.12.2026 dan yuritiladi).</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

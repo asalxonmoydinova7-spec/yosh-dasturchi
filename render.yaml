@@ -31,6 +31,10 @@ services:
         sync: false
       - key: TELEGRAM_BOT_USERNAME   # ixtiyoriy; bōlmasa token orqali avtomatik aniqlanadi
         sync: false
+      - key: ADMIN_USERNAME    # admin paneli (/admin/) logini
+        sync: false
+      - key: ADMIN_PASSWORD_HASH   # parol xeşi: python tools/admin_password.py (parolning ōzi emas!)
+        sync: false
       # DATABASE_URL ōrniga pullik disk ham mumkin — baza şu yerda saqlanadi:
       # - key: YD_DATABASE
       #   value: /var/data/site.db

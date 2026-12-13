@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% block title %}Kiriş{% endblock %}
+{% block body %}
+<main class="login-wrap">
+  <form class="login-card" method="post" autocomplete="off">
+    <img src="{{ url_for('static', filename='icons/icon.svg') }}" alt="" width="48" height="48">
+    <h1>Admin paneli</h1>
+    <p class="muted">Faqat sayt administratori uçun.</p>
+    {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Login<input name="username" required maxlength="100" autocomplete="username" autofocus></label>
+    <label>Parol<input name="password" type="password" required maxlength="200" autocomplete="current-password"></label>
+    <button class="btn btn-primary" type="submit">Kiriş</button>
+  </form>
+</main>
+{% endblock %}

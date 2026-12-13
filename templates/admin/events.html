@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import pager_nav with context %}
+{% block title %}Kiriş-çiqiş{% endblock %}
+{% block content %}
+<h1>Kiriş-çiqiş jurnali</h1>
+<form class="filters" method="get">
+  <select name="event">
+    <option value="">Barça hodisalar</option>
+    {% for key, name in event_names.items() %}<option value="{{ key }}"{% if event == key %} selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Kōrsatiş</button>
+</form>
+{% with events = rows %}{% include "admin/_events_table.html" %}{% endwith %}
+{{ pager_nav(pager) }}
+{% endblock %}
