@@ -1,19 +1,6 @@
 {% extends "admin/base.html" %}
 {% block title %}Umumiy{% endblock %}
-{% macro hbars(items, empty, unit='') %}
-  {% if items %}
-    <ul class="hbars">
-      {% for item in items %}
-        <li title="{{ item.label }}: {{ item.count }}{{ unit }}">
-          <span class="hbar-label">{{ item.label }}</span>
-          <span class="hbar-track"><span class="hbar" style="--w: {{ item.width }}%"></span><b>{{ item.count }}</b></span>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted empty">{{ empty }}</p>
-  {% endif %}
-{% endmacro %}
+{% from "admin/_macros.html" import hbars %}
 {% block content %}
 <div class="page-head">
   <h1>Umumiy holat</h1>
@@ -27,6 +14,8 @@
   <div class="card"><span class="card-icon" aria-hidden="true">✨</span><b>{{ stats.new_week }}</b><span>yangi (7 kun)</span><small>bloklangan: {{ stats.blocked }}</small></div>
   <a class="card" href="{{ url_for('admin.reviews') }}"><span class="card-icon" aria-hidden="true">💬</span><b>{{ stats.reviews }}</b><span>fikr</span><small>yaşirilgan: {{ stats.reviews_hidden }}</small></a>
   <a class="card" href="{{ url_for('admin.messages') }}"><span class="card-icon" aria-hidden="true">✉️</span><b>{{ stats.messages }}</b><span>xabar</span></a>
+  <a class="card" href="{{ url_for('admin.survey') }}"><span class="card-icon" aria-hidden="true">📋</span><b>{{ stats.survey }}</b><span>sōrovnoma javobi</span><small>tuşunarlilik: {{ '%.1f'|format(stats.survey_avg) ~ ' / 5' if stats.survey_avg is not none else '—' }}</small></a>
+  <a class="card" href="{{ url_for('admin.sources') }}"><span class="card-icon" aria-hidden="true">🔗</span><b>{{ stats.sources }}</b><span>manba (havola)</span><small>qayerdan kelişgani</small></a>
 </div>
 
 <div class="grid-2">

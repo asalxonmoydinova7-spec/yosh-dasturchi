@@ -156,3 +156,7 @@ RATE_LIMIT_EXAM = int(os.environ.get("RATE_LIMIT_EXAM", "30") or 30)
 # Content-Security-Policy’da 'unsafe-eval': Pyodide (brauzerdagi Python) va Mermaid uçun kerak bōlişi mumkin.
 # Kod işga tuşiriş tekşirilgandan keyin CSP_ALLOW_EVAL=0 qilib qattiqlaştirsa bōladi.
 CSP_ALLOW_EVAL = _env_flag("CSP_ALLOW_EVAL", True)
+
+# Sinov (beta) rejimi: sayt tepasida “🧪 Sinov rejimi — sōrovnomada fikringizni qoldiring” çizigi.
+# Saytni rasman işga tuşirganda Render → Environment’da BETA_MODE=0 qiling.
+BETA_MODE = _env_flag("BETA_MODE", True)

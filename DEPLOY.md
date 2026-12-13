@@ -204,3 +204,11 @@ Panelda: foydalanuvçilar soni, ism-familiyasi, Telegram @username, kiriş-çiqi
 fikrlarni yaşiriş/ōçiriş, xabarlar, sertifikatlar va imtihon urinişlarini ōçiriş; foydalanuvçini bloklaş,
 natijasini tozalaş yoki akkauntini ōçiriş; CSV eksport; adminning barça amallari jurnali.
 Qiymatlar kiritilmagan bōlsa, `/admin/` 404 qaytaradi. Parolni almaştirsangiz, eski admin sessiyalari bekor bōladi.
+
+## Sinov (beta) rejimi: sōrovnoma va manbalar
+
+- Sayt tepasida “🧪 Sinov rejimi” çizigi kōrinadi va `/uz/sorovnoma/` sahifasiga olib boradi. Foydalanuvçi uni yopsa,
+  7 kundan keyin yana kōrinadi. Rasmiy işga tuşirganda Render → Environment → `BETA_MODE=0`.
+- Sōrovnoma javoblari: admin panel → **Sōrovnoma** (xulosa, izohlar, CSV). Har bir yangi javob haqida Telegram’ga xabar keladi.
+- Qayerdan kelişgani: admin panel → **Manbalar** → nom yozing (masalan `maktab5`) → tayyor havolani nusxalab,
+  faqat şu joyga tarqating: `https://<sayt>/uz/?from=maktab5`. Panelda taşriflar, yangi akkauntlar va konversiya kōrinadi.

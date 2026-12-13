@@ -121,6 +121,29 @@
     svg.addEventListener("blur", hide);
   });
 
+  // ---- havolani nusxalaş (Manbalar sahifasi)
+  const showToast = (text) => {
+    const box = $("[data-toasts]");
+    if (!box) return;
+    const toast = document.createElement("p");
+    toast.className = "toast";
+    toast.textContent = text;
+    box.append(toast);
+    setTimeout(() => { toast.classList.add("hide"); setTimeout(() => toast.remove(), 320); }, 2500);
+  };
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-copy]");
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy);
+      showToast("✓ Havola nusxalandi");
+    } catch (e) {
+      const input = button.parentElement.querySelector("input");
+      if (input) { input.select(); showToast("Havolani belgilab, Ctrl+C bosing"); }
+    }
+  });
+  $$(".link-input").forEach((input) => input.addEventListener("focus", () => input.select()));
+
   // ---- “hozir saytda” har 30 soniyada yangilanadi (sahifa kōrinib turganda)
   const online = $("[data-online]");
   if (online) {

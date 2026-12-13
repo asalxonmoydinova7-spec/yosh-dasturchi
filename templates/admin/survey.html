@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+{% block title %}Sōrovnoma{% endblock %}
+{% from "admin/_macros.html" import hbars, pager_nav %}
+{% block content %}
+<div class="page-head">
+  <h1>Sōrovnoma javoblari</h1>
+  <p><a class="btn btn-sm" href="{{ url_for('admin.survey_csv') }}">⬇ CSV (Excel)</a>
+     <a class="btn btn-sm btn-ghost" href="{{ url_for('survey_page', lang='uz') }}" target="_blank" rel="noopener">↗ Sōrovnoma sahifasi</a></p>
+</div>
+
+<div class="cards">
+  <div class="card"><span class="card-icon" aria-hidden="true">📋</span><b>{{ summary.total }}</b><span>javob</span></div>
+  <div class="card"><span class="card-icon" aria-hidden="true">⭐</span><b>{{ summary.average if summary.average is not none else '—' }}{% if summary.average is not none %}<small> / 5</small>{% endif %}</b><span>ōrtaça tuşunarlilik</span></div>
+  <div class="card card-green"><span class="card-icon" aria-hidden="true">👍</span><b>{{ summary.recommend_share ~ '%' if summary.recommend_share is not none else '—' }}</b><span>tavsiya qiladi</span><small>“Ha” deb javob berganlar</small></div>
+</div>
+
+{% if summary.total %}
+<div class="grid-2">
+  <section class="panel"><header class="panel-head"><h2>Kimlar javob berdi</h2></header>{{ hbars(summary.role, '—', ' ta') }}</section>
+  <section class="panel"><header class="panel-head"><h2>Darslar qançalik tuşunarli</h2></header>{{ hbars(summary.clarity, '—', ' ta') }}</section>
+  <section class="panel"><header class="panel-head"><h2>Eng yoqqan bōlim</h2></header>{{ hbars(summary.favorite, '—', ' ta') }}</section>
+  <section class="panel"><header class="panel-head"><h2>Dōstlariga tavsiya qiladimi</h2></header>{{ hbars(summary.recommend, '—', ' ta') }}</section>
+</div>
+{% endif %}
+
+<h2>Javoblar</h2>
+<form class="filters" method="get">
+  <label class="check"><input type="checkbox" name="text" value="1"{% if only_text %} checked{% endif %}> Faqat izoh yozilganlar</label>
+  <button class="btn btn-sm" type="submit">Kōrsatiş</button>
+</form>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Vaqt</th><th>Kim</th><th>Rol</th><th>Tuşunarli</th><th>Yoqqan</th><th>Tavsiya</th><th>Izoh</th><th>Manba</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="nowrap">{{ r.created_at|admintime }}</td>
+      <td>{% if r.user_id and r.full_name %}<a href="{{ url_for('admin.user_detail', user_id=r.user_id) }}">{{ r.full_name }}</a>{% if r.username %} <span class="muted">{{ r.username }}</span>{% endif %}{% else %}<span class="muted">mehmon</span>{% endif %}</td>
+      <td>{{ labels.role.get(r.role, r.role) }}</td>
+      <td class="nowrap">{{ '★' * r.clarity }}<span class="muted">{{ '☆' * (5 - r.clarity) }}</span></td>
+      <td>{{ labels.favorite.get(r.favorite, r.favorite) }}</td>
+      <td class="nowrap">{{ labels.recommend.get(r.recommend, r.recommend) }}</td>
+      <td class="text">{{ r.missing or '' }}</td>
+      <td>{% if r.source %}<span class="tag">{{ r.source }}</span>{% endif %}</td>
+      <td>{{ post_button(url_for('admin.survey_delete', response_id=r.id), 'Ōçiriş', 'btn-sm btn-danger', 'Bu javob ōçirilsinmi?', request.full_path) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{{ pager_nav(pager) }}
+{% else %}
+<p class="muted empty">Hali javob yōq. Sōrovnoma havolasini tarqating: sayt tepasidagi “Sinov rejimi” çizigi ham unga olib boradi.</p>
+{% endif %}
+{% endblock %}

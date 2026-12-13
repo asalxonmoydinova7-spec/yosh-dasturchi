@@ -250,3 +250,96 @@ class DashboardTests(AdminTestCase):
         html = self.client.get("/admin/").get_data(as_text=True)
         self.assertIn("data-confirm-dialog", html)
         self.assertIn("yd-admin-theme", html)
+
+
+class BetaTests(AdminTestCase):
+    def survey(self, **data):
+        values = {"role": "pupil", "clarity": "4", "favorite": "games", "recommend": "yes", "missing": "Kōproq ōyin"}
+        values.update(data)
+        values.setdefault("csrf_token", self.token())
+        return self.client.post("/uz/sorovnoma/", data=values)
+
+    def test_beta_bar_and_footer_link(self):
+        html = self.client.get("/uz/").get_data(as_text=True)
+        self.assertIn("data-beta-bar", html)
+        self.assertIn("/uz/sorovnoma/", html)
+        app.app.config["BETA_MODE"] = False
+        html = self.client.get("/uz/").get_data(as_text=True)
+        self.assertNotIn("data-beta-bar", html)
+
+    def test_survey_page_in_every_language(self):
+        for lang in ("uz", "ru", "en"):
+            response = self.client.get(f"/{lang}/sorovnoma/")
+            self.assertEqual(response.status_code, 200, lang)
+            self.assertIn('name="clarity"', response.get_data(as_text=True))
+
+    def test_survey_is_saved_and_shown_in_admin(self):
+        response = self.survey()
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("sent=1", response.headers["Location"])
+        row = self.sql("SELECT role, clarity, favorite, recommend, missing FROM survey_responses")[0]
+        self.assertEqual(row, ("pupil", 4, "games", "yes", "Kōproq ōyin"))
+        self.admin_login()
+        html = self.client.get("/admin/survey").get_data(as_text=True)
+        self.assertIn("Kōproq ōyin", html)
+        self.assertIn("Maktab ōquvçisi", html)
+        csv_text = self.client.get("/admin/survey.csv").get_data(as_text=True)
+        self.assertIn("Kōproq ōyin", csv_text)
+        rid = self.sql("SELECT id FROM survey_responses")[0][0]
+        self.form(f"/admin/survey/{rid}/delete")
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM survey_responses")[0][0], 0)
+
+    def test_survey_validation_and_csrf(self):
+        self.client.get("/uz/?from=init")  # bazani yaratadi
+        self.assertEqual(self.survey(clarity="9").status_code, 400)
+        self.assertEqual(self.survey(role="hacker").status_code, 400)
+        response = self.client.post("/uz/sorovnoma/", data={"role": "pupil", "clarity": "4", "favorite": "games",
+                                                           "recommend": "yes"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM survey_responses")[0][0], 0)
+
+    def test_tags_are_removed_from_comment(self):
+        self.survey(missing="<script>alert(1)</script>Zōr")
+        self.assertNotIn("<script>", self.sql("SELECT missing FROM survey_responses")[0][0])
+
+    def test_logged_in_user_has_one_answer(self):
+        self.post("/auth/telegram", {"telegram": widget_payload(id=321)})
+        self.survey(clarity="2")
+        self.survey(clarity="5")
+        self.assertEqual(self.sql("SELECT clarity FROM survey_responses"), [(5,)])
+        self.assertIn("avval javob bergansiz", self.client.get("/uz/sorovnoma/").get_data(as_text=True))
+
+    def test_source_is_counted_and_saved_on_new_account(self):
+        self.client.get("/uz/?from=Maktab5")
+        self.client.get("/uz/?from=maktab5")  # şu sessiyada qayta sanalmaydi
+        self.client.get("/uz/?from=<bad>")      # notōḡri belgi — e’tiborsiz
+        self.assertEqual(self.sql("SELECT source, count FROM source_visits"), [("maktab5", 1)])
+        self.post("/auth/telegram", {"telegram": widget_payload(id=777)})
+        self.assertEqual(self.sql("SELECT source FROM users")[0][0], "maktab5")
+        self.survey()
+        self.assertEqual(self.sql("SELECT source FROM survey_responses")[0][0], "maktab5")
+        self.admin_login()
+        html = self.client.get("/admin/sources").get_data(as_text=True)
+        self.assertIn("maktab5", html)
+        self.assertIn("100%", html)  # 1 taşrif → 1 akkaunt
+        users = self.client.get("/admin/users?source=maktab5").get_data(as_text=True)
+        self.assertIn("Ali Valiyev", users)
+
+    def test_source_counted_even_behind_login_gate(self):
+        app.app.config["LOGIN_REQUIRED"] = True
+        self.client.get("/uz/?from=telegram_guruh")
+        self.assertEqual(self.sql("SELECT source FROM source_visits"), [("telegram_guruh",)])
+
+    def test_existing_account_keeps_its_source(self):
+        self.post("/auth/telegram", {"telegram": widget_payload(id=50)})
+        self.post("/auth/logout")
+        self.client.get("/uz/?from=instagram")
+        self.post("/auth/telegram", {"telegram": widget_payload(id=50)})
+        self.assertEqual(self.sql("SELECT source FROM users")[0][0], "")
+
+    def test_link_maker(self):
+        self.admin_login()
+        html = self.client.get("/admin/sources?name=maktab_5").get_data(as_text=True)
+        self.assertIn("/uz/?from=maktab_5", html)
+        self.assertIn("/uz/sorovnoma/?from=maktab_5", html)
+        self.assertIn("faqat lotin", self.client.get("/admin/sources?name=Ōq sinf").get_data(as_text=True))

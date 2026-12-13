@@ -123,6 +123,7 @@ RATE_RULES = (
     ("POST", re.compile(r"^/admin/login/?$"), "admin_login", "RATE_LIMIT_ADMIN"),
     (None, re.compile(r"^/auth/"), "auth", "RATE_LIMIT_AUTH"),
     ("POST", re.compile(r"^/api/(reviews|contact)$"), "comments", "RATE_LIMIT_COMMENTS"),
+    ("POST", re.compile(r"^/[a-z]{2}/sorovnoma/$"), "comments", "RATE_LIMIT_COMMENTS"),
     ("POST", re.compile(r"^/api/exam/(start|[A-Za-z0-9_-]+/submit)$"), "exam", "RATE_LIMIT_EXAM"),
     ("POST", re.compile(r"^/api/progress$"), "progress", "RATE_LIMIT_PROGRESS"),
 )

@@ -38,6 +38,8 @@
   {% endfor %}
   <script nonce="{{ csp_nonce() }}">
     (function () {
+      // Sinov rejimi çizigi yopilgan bōlsa — 7 kundan keyin yana kōrsatiladi (static/js/beta.js)
+      try { if (Date.now() - Number(localStorage.getItem("yd-beta-closed") || 0) < 7 * 864e5) document.documentElement.classList.add("beta-closed"); } catch (e) {}
       var saved = localStorage.getItem("yd-theme");
       var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
       document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -75,6 +77,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/extra.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/community.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/materials.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/beta.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">
   {% if paywalled() %}
   {# Google: sahifa mazmuni kirişdan keyin oçiladi (paywalled content) — bu cloaking hisoblanmaydi #}
@@ -91,6 +94,14 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">{{ t('skip') }}</a>
+  {% if beta_mode and request.endpoint != 'survey_page' %}
+  <div class="beta-bar" role="region" aria-label="{{ t('beta_badge') }}" data-beta-bar>
+    <span class="beta-pill">🧪 {{ t('beta_badge') }}</span>
+    <span class="beta-text">{{ t('beta_text') }}</span>
+    <a class="beta-cta" href="{{ url_for('survey_page') }}">{{ t('beta_cta') }} →</a>
+    <button class="beta-close" type="button" aria-label="{{ t('beta_close') }}" title="{{ t('beta_close') }}" data-beta-close>✕</button>
+  </div>
+  {% endif %}
   <header class="topbar">
     <button class="icon-btn menu-toggle" type="button" aria-label="{{ t('menu') }}" aria-controls="sidebar" aria-expanded="false">☰</button>
     <a class="brand" href="{{ url_for('home') }}">
@@ -198,6 +209,7 @@
       <span title="{{ t('online_title') }}"><i class="online-dot" aria-hidden="true"></i><b data-stat-online>—</b> {{ t('stat_online') }}</span>
       <span title="{{ t('views_title') }}">👁 <b data-stat-views>—</b> {{ t('stat_views') }}</span>
       <a href="{{ url_for('reviews_page') }}">💬 {{ t('nav_reviews') }}</a>
+      {% if beta_mode %}<a href="{{ url_for('survey_page') }}">📋 {{ t('nav_survey') }}</a>{% endif %}
       <button type="button" class="link-btn" data-contact-open>✉️ {{ t('contact') }}</button>
       <a href="{{ url_for('privacy_page') }}">🔒 {{ t('privacy') }}</a>
       <button type="button" class="link-btn install-btn" hidden data-install data-ios-hint="{{ t('install_ios') }}">{{ t('install_app') }}</button>
@@ -263,6 +275,7 @@
   <script src="{{ url_for('static', filename='js/sync.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/community.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/materials.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/beta.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

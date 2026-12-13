@@ -1,0 +1,74 @@
+{% extends "admin/base.html" %}
+{% block title %}Manbalar{% endblock %}
+{% from "admin/_macros.html" import hbars %}
+{% block content %}
+<div class="page-head">
+  <h1>Qayerdan kelişmoqda</h1>
+  <p class="muted">Har bir joy uçun alohida havola tarqating — kim qaysi havola orqali kelgani şu yerda sanaladi.</p>
+</div>
+
+<section class="panel link-maker">
+  <header class="panel-head"><h2>🔗 Havola yaratiş</h2></header>
+  <form class="filters" method="get">
+    <input type="search" name="name" value="{{ raw_name }}" placeholder="masalan: maktab5, telegram, instagram" maxlength="40" aria-label="Manba nomi" required>
+    <button class="btn btn-primary btn-sm" type="submit">Yaratiş</button>
+  </form>
+  {% if raw_name and not name %}
+    <p class="alert">Nom faqat lotin kiçik harflari, raqam va <code>_ . -</code> belgilaridan iborat bōlsin (40 belgigaça), masalan <code>maktab_5</code>.</p>
+  {% elif name %}
+    {% for lang, label in (('uz', 'Ōzbekça'), ('ru', 'Ruşça'), ('en', 'Inglizça')) %}
+      {% set link = site ~ '/' ~ lang ~ '/?from=' ~ name %}
+      <div class="link-row">
+        <span class="tag">{{ label }}</span>
+        <input class="link-input" type="text" readonly value="{{ link }}" aria-label="{{ label }} havola">
+        <button class="btn btn-sm" type="button" data-copy="{{ link }}">📋 Nusxa oliş</button>
+      </div>
+    {% endfor %}
+    {% set survey_link = site ~ '/uz/sorovnoma/?from=' ~ name %}
+    <div class="link-row">
+      <span class="tag">Sōrovnoma</span>
+      <input class="link-input" type="text" readonly value="{{ survey_link }}" aria-label="Sōrovnoma havolasi">
+      <button class="btn btn-sm" type="button" data-copy="{{ survey_link }}">📋 Nusxa oliş</button>
+    </div>
+    <p class="muted">Bu havolani faqat şu joyga (guruh, sinf, kanal) tarqating. Kim bu havola bilan kirsa, “{{ name }}” manbasiga yoziladi.</p>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-head"><h2>Taşriflar manbalar bōyiça</h2><small class="muted">jami</small></header>
+    {{ hbars(bars, 'Hali havola orqali heç kim kelmagan.', ' ta taşrif') }}
+  </section>
+  <section class="panel">
+    <header class="panel-head"><h2>Qanday ōqiladi</h2></header>
+    <ul class="hint-list">
+      <li><b>Taşrif</b> — havolani bosib saytga kirganlar (bir sessiyada bir marta sanaladi).</li>
+      <li><b>Yangi akkaunt</b> — şu havola orqali kelib, birinçi marta Telegram/Google bilan kirganlar.</li>
+      <li><b>Konversiya</b> — taşrif qilganlarning neça foizi akkaunt oçgani.</li>
+      <li>Havolasiz (tōḡridan-tōḡri) kelgan akkauntlar: <b>{{ direct }}</b> ta.</li>
+    </ul>
+  </section>
+</div>
+
+<h2>Batafsil</h2>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Manba</th><th>Taşriflar</th><th>Oxirgi 7 kun</th><th>Yangi akkauntlar</th><th>Konversiya</th><th>Sōrovnoma</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><b>{{ r.source }}</b></td>
+      <td>{{ r.visits }}</td>
+      <td>{{ r.week }}</td>
+      <td>{% if r.users %}<a href="{{ url_for('admin.users', source=r.source) }}">{{ r.users }}</a>{% else %}0{% endif %}</td>
+      <td>{{ r.conversion ~ '%' if r.conversion is not none else '—' }}</td>
+      <td>{{ r.surveys }}</td>
+      <td><button class="btn btn-sm btn-ghost" type="button" data-copy="{{ site }}/uz/?from={{ r.source }}">📋 Havola</button></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<p class="muted empty">Hali ma’lumot yōq. Yuqorida havola yarating va uni guruh yoki sinfga yuboring.</p>
+{% endif %}
+{% endblock %}

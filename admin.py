@@ -14,6 +14,8 @@ Imkoniyatlar:
     /admin/certificates          — sertifikatlar: ōçiriş (tekşiriş sahifasi “topilmadi” deydi)
     /admin/attempts              — imtihon urinişlari: ōçiriş
     /admin/log                   — adminning barça amallari (audit)
+    /admin/survey                — sōrovnoma javoblari: xulosa (rol, tuşunarlilik, yoqqan bōlim, tavsiya), izohlar, ōçiriş, CSV
+    /admin/sources               — manbalar (?from=…): taşriflar, yangi akkauntlar, sōrovnomalar; havola yaratiş
     /admin/online                — “hozir saytda” bloki (bosh sahifa uni har 30 soniyada yangilaydi)
 
 Bosh sahifada: 30 kunlik faollik grafigi (kirişlar va yangi foydalanuvçilar), Telegram/Google ulushi,
@@ -129,6 +131,7 @@ SEEN_SECTIONS = {
     "messages": ("SELECT COUNT(*) FROM messages WHERE id > ?", "SELECT MAX(id) FROM messages", int),
     "users": ("SELECT COUNT(*) FROM users WHERE id > ?", "SELECT MAX(id) FROM users", int),
     "certificates": ("SELECT COUNT(*) FROM certificates WHERE issued_at > ?", "SELECT MAX(issued_at) FROM certificates", str),
+    "survey": ("SELECT COUNT(*) FROM survey_responses WHERE id > ?", "SELECT MAX(id) FROM survey_responses", int),
 }
 
 
@@ -297,6 +300,9 @@ def dashboard():
         "messages": one("SELECT COUNT(*) FROM messages"),
         "attempts": one("SELECT COUNT(*) FROM exam_attempts"),
         "certificates": one("SELECT COUNT(*) FROM certificates"),
+        "survey": one("SELECT COUNT(*) FROM survey_responses"),
+        "survey_avg": db.execute("SELECT AVG(clarity) FROM survey_responses").fetchone()[0],
+        "sources": one("SELECT COUNT(DISTINCT source) FROM source_visits"),
     }
     events = db.execute(
         "SELECT e.event, e.provider, e.created_at, e.user_id, u.full_name, u.username, u.auth_provider "
@@ -477,7 +483,7 @@ def _online(db):
 # ---------------------------------------------------------------- foydalanuvçilar
 USER_COLUMNS = (
     "u.id, u.auth_provider, u.provider_id, u.full_name, u.username, u.avatar_url, u.created_at, "
-    "u.last_login_at, u.last_seen_at, u.blocked, "
+    "u.last_login_at, u.last_seen_at, u.blocked, u.source, "
     "(SELECT COUNT(*) FROM login_events e WHERE e.user_id = u.id AND e.event = 'login') AS logins"
 )
 
@@ -494,6 +500,9 @@ def _user_filter():
         params.append(provider)
     if request.args.get("blocked") == "1":
         where.append("u.blocked = 1")
+    if request.args.get("source"):
+        where.append("u.source = ?")
+        params.append(request.args["source"][:40])
     return " AND ".join(where), params, q, provider
 
 
@@ -721,6 +730,109 @@ def attempt_delete(attempt_id):
     log_action("attempt_delete", row["id"], f"{row['name']}, {row['level']}")
     flash("Imtihon urinişi ōçirildi (sertifikat bōlsa, u alohida qoladi).")
     return _back(url_for("admin.attempts"))
+
+
+# ---------------------------------------------------------------- sinov rejimi: sōrovnoma va manbalar
+SURVEY_LABELS = {
+    "role": {"pupil": "Maktab ōquvçisi", "student": "Talaba", "teacher": "Ōqituvçi", "parent": "Ota-ona", "other": "Boşqa"},
+    "favorite": {"lessons": "Darslar", "games": "Ōyinlar", "exam": "Imtihon va sertifikat",
+                 "materials": "Qōşimça materiallar", "other": "Boşqa"},
+    "recommend": {"yes": "👍 Ha", "maybe": "🤔 Balki", "no": "👎 Yōq"},
+}
+
+
+def _survey_summary(db):
+    total = db.execute("SELECT COUNT(*) FROM survey_responses").fetchone()[0]
+    average = db.execute("SELECT AVG(clarity) FROM survey_responses").fetchone()[0]
+    summary = {"total": total, "average": round(float(average), 1) if average is not None else None}
+    for column, labels in SURVEY_LABELS.items():
+        counts = dict(db.execute(f"SELECT {column}, COUNT(*) FROM survey_responses GROUP BY {column}").fetchall())
+        summary[column] = _bars(sorted(((labels.get(key, key), n) for key, n in counts.items()), key=lambda p: -p[1]), 10)
+    clarity = dict(db.execute("SELECT clarity, COUNT(*) FROM survey_responses GROUP BY clarity").fetchall())
+    summary["clarity"] = _bars([(f"{'★' * n}{'☆' * (5 - n)}  {n}", clarity.get(n, 0)) for n in (5, 4, 3, 2, 1)])
+    yes = sum(n for key, n in db.execute("SELECT recommend, COUNT(*) FROM survey_responses GROUP BY recommend").fetchall()
+              if key == "yes")
+    summary["recommend_share"] = round(yes * 100 / total) if total else None
+    return summary
+
+
+@bp.get("/survey")
+def survey():
+    db = community.get_db()
+    only_text = request.args.get("text") == "1"
+    where = "s.missing <> ''" if only_text else "1 = 1"
+    rows, pager = _paged(
+        "SELECT s.*, u.full_name, u.username FROM survey_responses s LEFT JOIN users u ON u.id = s.user_id "
+        f"WHERE {where} ORDER BY s.id DESC",
+        (), f"SELECT COUNT(*) FROM survey_responses s WHERE {where}",
+    )
+    summary = _survey_summary(db)
+    _mark_seen("survey")
+    return render_template("admin/survey.html", rows=rows, pager=pager, summary=summary, labels=SURVEY_LABELS,
+                           only_text=only_text)
+
+
+@bp.get("/survey.csv")
+def survey_csv():
+    rows = community.get_db().execute(
+        "SELECT s.id, s.created_at, u.full_name, u.username, s.role, s.clarity, s.favorite, s.recommend, s.missing, "
+        "s.lang, s.source FROM survey_responses s LEFT JOIN users u ON u.id = s.user_id ORDER BY s.id"
+    ).fetchall()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["id", "vaqt", "ism", "username", "rol", "tuşunarlilik", "yoqqan", "tavsiya", "izoh", "til", "manba"])
+    for row in rows:
+        writer.writerow([_csv_cell(value) for value in row])
+    log_action("survey_export", f"{len(rows)} ta javob")
+    return Response("\ufeff" + out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=sorovnoma.csv"})
+
+
+@bp.post("/survey/<int:response_id>/delete")
+def survey_delete(response_id):
+    db = community.get_db()
+    row = db.execute("SELECT id, missing FROM survey_responses WHERE id = ?", (response_id,)).fetchone()
+    if row is None:
+        abort(404)
+    db.execute("DELETE FROM survey_responses WHERE id = ?", (response_id,))
+    db.commit()
+    log_action("survey_delete", f"#{response_id}", row["missing"][:120])
+    flash("Sōrovnoma javobi ōçirildi.")
+    return _back(url_for("admin.survey"))
+
+
+def _source_stats(db):
+    stats = {}
+
+    def merge(sql, key, params=()):
+        for source, count in db.execute(sql, params).fetchall():
+            if source:
+                stats.setdefault(source, {"source": source, "visits": 0, "week": 0, "users": 0, "surveys": 0})[key] = count
+
+    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
+    merge("SELECT source, SUM(count) FROM source_visits GROUP BY source", "visits")
+    merge("SELECT source, SUM(count) FROM source_visits WHERE day >= ? GROUP BY source", "week", (week_ago,))
+    merge("SELECT source, COUNT(*) FROM users WHERE source <> '' GROUP BY source", "users")
+    merge("SELECT source, COUNT(*) FROM survey_responses WHERE source <> '' GROUP BY source", "surveys")
+    rows = sorted(stats.values(), key=lambda row: (-row["visits"], -row["users"], row["source"]))
+    for row in rows:
+        row["conversion"] = round(row["users"] * 100 / row["visits"]) if row["visits"] else None
+    return rows
+
+
+@bp.get("/sources")
+def sources():
+    import beta
+
+    db = community.get_db()
+    rows = _source_stats(db)
+    site = (current_app.config.get("SITE_URL") or request.host_url).rstrip("/")
+    name = beta.clean_source(request.args.get("name"))
+    return render_template(
+        "admin/sources.html", rows=rows, site=site, name=name, raw_name=request.args.get("name", "")[:60],
+        bars=_bars([(row["source"], row["visits"]) for row in rows], 12),
+        direct=db.execute("SELECT COUNT(*) FROM users WHERE source = ''").fetchone()[0],
+    )
 
 
 # ---------------------------------------------------------------- audit

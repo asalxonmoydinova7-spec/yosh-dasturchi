@@ -14,6 +14,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 import admin
 import auth
+import beta
 import community
 import config
 import exam
@@ -129,6 +130,8 @@ _render_cache = {}
 community.init_app(app, LESSONS_BY_KEY)
 # Xavfsizlik: CSRF, IP bōyiça limit, CSP va boşqa sarlavhalar (security.py)
 security.init_app(app)
+# Sinov rejimi: ?from=… manbalarini sanaş (kiriş oynasidan oldin), sōrovnoma /<til>/sorovnoma/ (beta.py)
+beta.init_app(app)
 # Kiriş: Telegram va Google (/auth/...)
 auth.init_app(app)
 # Foydalanuvçi ishlari akkauntda: tugatilgan darslar, yulduzlar, sozlamalar, oxirgi sahifa (/api/progress)

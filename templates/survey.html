@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ t('survey_title') }} — {{ tr(book.title) }}{% endblock %}
+{% block description %}{{ t('survey_intro') }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="page-intro">
+  <span class="eyebrow">🧪 {{ t('beta_badge') }}</span>
+  <h1>{{ t('survey_title') }}</h1>
+  <p class="lead">{{ t('survey_intro') }}</p>
+</section>
+
+{% if sent %}
+  <div class="survey-thanks" role="status">
+    <div class="survey-thanks-icon" aria-hidden="true">🎉</div>
+    <h2>{{ t('survey_thanks_title') }}</h2>
+    <p>{{ t('survey_thanks') }}</p>
+    <p class="survey-thanks-actions">
+      <a class="btn-primary-link" href="{{ url_for('book_index') }}">📚 {{ t('survey_back') }}</a>
+      <a href="{{ url_for('survey_page') }}">{{ t('survey_again') }}</a>
+    </p>
+  </div>
+{% else %}
+  <form class="survey" method="post" action="{{ url_for('survey_page') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    {% if answered %}<p class="survey-note">ℹ️ {{ t('survey_answered') }}</p>{% endif %}
+    {% if errors %}
+      <p class="survey-error" role="alert">⚠️ {{ t('survey_too_fast') if 'too_fast' in errors else t('survey_required') }}</p>
+    {% endif %}
+
+    <fieldset class="survey-q{% if 'role' in errors %} has-error{% endif %}">
+      <legend><span class="q-num">1</span> {{ t('survey_q_role') }}</legend>
+      <div class="sv-chips">
+        {% for key in roles %}
+          <label class="sv-chip"><input type="radio" name="role" value="{{ key }}" required{% if values.role == key %} checked{% endif %}><span>{{ t('role_' ~ key) }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="survey-q{% if 'clarity' in errors %} has-error{% endif %}">
+      <legend><span class="q-num">2</span> {{ t('survey_q_clarity') }}</legend>
+      <div class="sv-scale">
+        {% for n in clarity %}
+          <label class="sv-step"><input type="radio" name="clarity" value="{{ n }}" required{% if values.clarity == n %} checked{% endif %}><span>{{ n }}</span></label>
+        {% endfor %}
+      </div>
+      <div class="sv-ends" aria-hidden="true"><span>{{ t('clarity_low') }}</span><span>{{ t('clarity_high') }}</span></div>
+    </fieldset>
+
+    <fieldset class="survey-q{% if 'favorite' in errors %} has-error{% endif %}">
+      <legend><span class="q-num">3</span> {{ t('survey_q_favorite') }}</legend>
+      <div class="sv-chips">
+        {% for key in favorites %}
+          <label class="sv-chip"><input type="radio" name="favorite" value="{{ key }}" required{% if values.favorite == key %} checked{% endif %}><span>{{ t('fav_' ~ key) }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="survey-q{% if 'recommend' in errors %} has-error{% endif %}">
+      <legend><span class="q-num">4</span> {{ t('survey_q_recommend') }}</legend>
+      <div class="sv-chips">
+        {% for key in recommend %}
+          <label class="sv-chip"><input type="radio" name="recommend" value="{{ key }}" required{% if values.recommend == key %} checked{% endif %}><span>{{ {'yes': '👍', 'maybe': '🤔', 'no': '👎'}[key] }} {{ t('rec_' ~ key) }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="survey-q">
+      <legend><span class="q-num">5</span> {{ t('survey_q_missing') }} <small>({{ t('survey_optional') }})</small></legend>
+      <textarea name="missing" rows="4" maxlength="{{ missing_max }}" placeholder="{{ t('survey_missing_ph') }}">{{ values.missing or '' }}</textarea>
+    </fieldset>
+
+    <button class="survey-submit" type="submit">{{ t('survey_submit') }} →</button>
+  </form>
+{% endif %}
+{% endblock %}

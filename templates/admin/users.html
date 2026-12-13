@@ -11,6 +11,7 @@
     <option value="google"{% if provider == 'google' %} selected{% endif %}>Google</option>
   </select>
   <label class="check"><input type="checkbox" name="blocked" value="1"{% if request.args.get('blocked') == '1' %} checked{% endif %}> faqat bloklanganlar</label>
+  {% if request.args.get('source') %}<input type="hidden" name="source" value="{{ request.args.get('source') }}"><a class="tag" href="{{ url_for('admin.users') }}" title="Manba filtrini olib taşlaş">🔗 {{ request.args.get('source') }} ✕</a>{% endif %}
   <button class="btn" type="submit">Qidiriş</button>
   <a class="btn btn-ghost" href="{{ url_for('admin.users_csv', **request.args.to_dict()) }}">⬇ CSV (Excel)</a>
 </form>

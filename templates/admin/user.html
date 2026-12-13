@@ -17,6 +17,7 @@
   <div><dt>Kirişlar soni</dt><dd>{{ user.logins }}</dd></div>
   <div><dt>Ōqilgan darslar</dt><dd>{{ progress.done if progress else 0 }}</dd></div>
   <div><dt>Ōyin yulduzlari</dt><dd>{{ progress.stars if progress else 0 }} ★</dd></div>
+  <div><dt>Qayerdan kelgan</dt><dd>{% if user.source %}<a href="{{ url_for('admin.sources') }}">🔗 {{ user.source }}</a>{% else %}<span class="muted">tōḡridan-tōḡri</span>{% endif %}</dd></div>
 </dl>
 {% if progress and progress.last %}<p class="muted">Oxirgi ōqigan sahifasi: <a href="{{ progress.last }}" target="_blank" rel="noopener">{{ progress.last }}</a> ({{ progress_at|admintime }})</p>{% endif %}
 

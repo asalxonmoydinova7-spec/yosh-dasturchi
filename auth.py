@@ -31,6 +31,7 @@ import urllib.request
 
 from flask import Blueprint, current_app, g, jsonify, redirect, request, session, url_for
 
+import beta
 import community
 import config
 import security
@@ -172,11 +173,12 @@ def upsert_user(provider, provider_id, full_name, avatar_url, username=""):
     moment = now_iso()
     db.execute(
         "INSERT INTO users (auth_provider, provider_id, full_name, avatar_url, username, created_at, last_login_at, "
-        "last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+        "last_seen_at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (auth_provider, provider_id) DO UPDATE SET "
         "full_name = excluded.full_name, avatar_url = excluded.avatar_url, username = excluded.username, "
         "last_login_at = excluded.last_login_at, last_seen_at = excluded.last_seen_at",
-        (provider, str(provider_id), full_name, avatar_url, username, moment, moment, moment),
+        # source — faqat yangi akkauntga yoziladi (ON CONFLICT’da ōzgarmaydi): qayerdan kelgani
+        (provider, str(provider_id), full_name, avatar_url, username, moment, moment, moment, beta.session_source()),
     )
     db.commit()
     return db.execute(
@@ -189,7 +191,9 @@ def upsert_user(provider, provider_id, full_name, avatar_url, username=""):
 def login(user):
     """Sessiya fiksatsiyasiga qarşi: eski sessiya tōliq tozalanadi, yangi CSRF token beriladi."""
     admin_session = session.get("admin")  # admin paneliga kirgan bōlsa — u saqlanib qoladi
+    kept = {key: session[key] for key in ("src", "src_seen") if key in session}  # qayerdan kelgani (beta.py)
     session.clear()
+    session.update(kept)
     if admin_session:
         session["admin"] = admin_session
     session.permanent = False  # brauzer yopilganda kiriş ham tugaydi — keyingi safar yana kiriş oynasi

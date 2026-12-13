@@ -15,3 +15,17 @@
     </nav>
   {% endif %}
 {% endmacro %}
+{% macro hbars(items, empty, unit='') %}
+  {% if items %}
+    <ul class="hbars">
+      {% for item in items %}
+        <li title="{{ item.label }}: {{ item.count }}{{ unit }}">
+          <span class="hbar-label">{{ item.label }}</span>
+          <span class="hbar-track"><span class="hbar" style="--w: {{ item.width }}%"></span><b>{{ item.count }}</b></span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted empty">{{ empty }}</p>
+  {% endif %}
+{% endmacro %}
