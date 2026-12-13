@@ -449,6 +449,11 @@ def google_callback():
 
 
 # ---------------------------------------------------------------- umumiy
+def _is_admin():
+    import admin  # aylanma importdan qoçiş: admin.py auth’ni import qiladi
+    return admin.current_admin() is not None
+
+
 @bp.get("/me")
 def me():
     username = bot_username() if bot_token() else ""
@@ -460,6 +465,7 @@ def me():
                 "telegram": bool(username and bot_id()),
                 "google": google_enabled(),
             },
+            "admin": _is_admin(),
             "telegram_bot": username,
             "telegram_bot_id": bot_id() if username else None,
         }

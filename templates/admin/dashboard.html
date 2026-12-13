@@ -1,17 +1,138 @@
 {% extends "admin/base.html" %}
 {% block title %}Umumiy{% endblock %}
+{% macro hbars(items, empty, unit='') %}
+  {% if items %}
+    <ul class="hbars">
+      {% for item in items %}
+        <li title="{{ item.label }}: {{ item.count }}{{ unit }}">
+          <span class="hbar-label">{{ item.label }}</span>
+          <span class="hbar-track"><span class="hbar" style="--w: {{ item.width }}%"></span><b>{{ item.count }}</b></span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted empty">{{ empty }}</p>
+  {% endif %}
+{% endmacro %}
 {% block content %}
-<h1>Umumiy holat</h1>
-<div class="cards">
-  <a class="card" href="{{ url_for('admin.users') }}"><b>{{ stats.users }}</b><span>foydalanuvçi</span><small>Telegram: {{ stats.telegram }} · Google: {{ stats.google }}</small></a>
-  <div class="card card-green"><b>{{ stats.online }}</b><span>hozir saytda</span><small>oxirgi 5 daqiqada faol</small></div>
-  <div class="card"><b>{{ stats.today }}</b><span>bugun kirgan</span><small>bugungi kirişlar: {{ stats.logins_today }}</small></div>
-  <div class="card"><b>{{ stats.new_week }}</b><span>yangi (7 kun)</span><small>bloklangan: {{ stats.blocked }}</small></div>
-  <a class="card" href="{{ url_for('admin.reviews') }}"><b>{{ stats.reviews }}</b><span>fikr</span><small>yaşirilgan: {{ stats.reviews_hidden }}</small></a>
-  <a class="card" href="{{ url_for('admin.messages') }}"><b>{{ stats.messages }}</b><span>xabar</span></a>
-  <a class="card" href="{{ url_for('admin.attempts') }}"><b>{{ stats.attempts }}</b><span>imtihon urinişi</span></a>
-  <a class="card" href="{{ url_for('admin.certificates') }}"><b>{{ stats.certificates }}</b><span>sertifikat</span></a>
+<div class="page-head">
+  <h1>Umumiy holat</h1>
+  <p class="muted">Vaqtlar Toşkent vaqti (UTC+5) bōyiça.</p>
 </div>
+
+<div class="cards">
+  <a class="card" href="{{ url_for('admin.users') }}"><span class="card-icon" aria-hidden="true">👥</span><b>{{ stats.users }}</b><span>foydalanuvçi</span><small>Telegram: {{ stats.telegram }} · Google: {{ stats.google }}</small></a>
+  <div class="card card-green"><span class="card-icon" aria-hidden="true">🟢</span><b>{{ stats.online }}</b><span>hozir saytda</span><small>oxirgi 5 daqiqada faol</small></div>
+  <div class="card"><span class="card-icon" aria-hidden="true">📅</span><b>{{ stats.today }}</b><span>bugun kirgan</span><small>bugungi kirişlar: {{ stats.logins_today }}</small></div>
+  <div class="card"><span class="card-icon" aria-hidden="true">✨</span><b>{{ stats.new_week }}</b><span>yangi (7 kun)</span><small>bloklangan: {{ stats.blocked }}</small></div>
+  <a class="card" href="{{ url_for('admin.reviews') }}"><span class="card-icon" aria-hidden="true">💬</span><b>{{ stats.reviews }}</b><span>fikr</span><small>yaşirilgan: {{ stats.reviews_hidden }}</small></a>
+  <a class="card" href="{{ url_for('admin.messages') }}"><span class="card-icon" aria-hidden="true">✉️</span><b>{{ stats.messages }}</b><span>xabar</span></a>
+</div>
+
+<div class="grid-2">
+  {# ---------------- 30 kunlik faollik ---------------- #}
+  <section class="panel panel-wide" aria-labelledby="activity-title">
+    <header class="panel-head">
+      <div>
+        <h2 id="activity-title">Faollik — oxirgi 30 kun</h2>
+        <p class="muted">Har kuni nechta kiriş bōlgani va nechta yangi foydalanuvçi qōşilgani</p>
+      </div>
+      <ul class="legend">
+        {% for line in activity.lines %}<li><span class="swatch swatch-{{ loop.index }}" aria-hidden="true"></span>{{ line.label }} <b>{{ line.total }}</b></li>{% endfor %}
+      </ul>
+    </header>
+    {% set c = activity.chart %}
+    <div class="chart" data-chart>
+      <svg viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="Oxirgi 30 kun: kirişlar {{ activity.lines[0].total }} ta, yangi foydalanuvçilar {{ activity.lines[1].total }} ta. Batafsil — pastdagi jadvalda.">
+        {% for tick in activity.ticks %}
+          <line class="grid" x1="{{ c.left }}" x2="{{ activity.plot_right }}" y1="{{ tick.y }}" y2="{{ tick.y }}"></line>
+          <text class="axis" x="{{ c.left - 8 }}" y="{{ tick.y + 4 }}" text-anchor="end">{{ tick.value }}</text>
+        {% endfor %}
+        {% for label in activity.labels %}
+          <text class="axis" x="{{ label.x }}" y="{{ c.h - 8 }}" text-anchor="middle">{{ label.text }}</text>
+        {% endfor %}
+        <line class="crosshair" x1="0" x2="0" y1="{{ c.top }}" y2="{{ activity.plot_bottom }}" data-crosshair></line>
+        {% for line in activity.lines %}
+          <polyline class="line line-{{ loop.index }}" points="{{ line.points }}"></polyline>
+          <circle class="end-dot dot-{{ loop.index }}" cx="{{ line.end_x }}" cy="{{ line.end_y }}" r="4.5"></circle>
+          <text class="end-label" x="{{ line.end_x + 10 }}" y="{{ line.label_y + 4 }}">{{ line.last }} {{ 'kiriş' if line.key == 'logins' else 'yangi' }}</text>
+        {% endfor %}
+        {% for col in activity.columns %}
+          <rect class="hit" x="{{ col.x }}" y="{{ c.top }}" width="{{ activity.step }}" height="{{ activity.plot_bottom - c.top }}"
+                data-x="{{ col.cx }}" data-date="{{ col.date }}" data-logins="{{ col.logins }}" data-new="{{ col.new_users }}"></rect>
+        {% endfor %}
+      </svg>
+      <div class="tooltip" hidden data-tooltip></div>
+    </div>
+    <details class="table-view">
+      <summary>Jadval kōrinişida</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Sana</th><th>Kirişlar</th><th>Yangi foydalanuvçilar</th></tr></thead>
+          <tbody>
+            {% for col in activity.columns|reverse %}<tr><td>{{ col.date }}</td><td>{{ col.logins }}</td><td>{{ col.new_users }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  {# ---------------- Hozir saytda ---------------- #}
+  <section class="panel" aria-labelledby="online-title">
+    <header class="panel-head"><h2 id="online-title">Hozir saytda</h2><small class="muted">har 30 soniyada yangilanadi</small></header>
+    <div data-online data-online-url="{{ url_for('admin.online') }}">
+      {% include "admin/_online.html" %}
+    </div>
+  </section>
+
+  {# ---------------- Telegram / Google ---------------- #}
+  <section class="panel" aria-labelledby="providers-title">
+    <header class="panel-head"><h2 id="providers-title">Kiriş usuli</h2><small class="muted">{{ providers.total }} ta akkaunt</small></header>
+    {% if providers.total %}
+      <div class="split" role="img" aria-label="{% for p in providers.parts %}{{ p.label }}: {{ p.count }} ({{ p.share }}%){% if not loop.last %}, {% endif %}{% endfor %}">
+        {% for p in providers.parts %}{% if p.count %}<span class="split-part split-{{ loop.index }}" style="--w: {{ p.share }}%" title="{{ p.label }}: {{ p.count }} ({{ p.share }}%)"></span>{% endif %}{% endfor %}
+      </div>
+      <ul class="split-legend">
+        {% for p in providers.parts %}
+          <li><span class="swatch swatch-{{ loop.index }}" aria-hidden="true"></span><span>{{ p.label }}</span><b>{{ p.share }}%</b><small class="muted">{{ p.count }} ta</small></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted empty">Hali heç kim kirmagan.</p>
+    {% endif %}
+  </section>
+
+  {# ---------------- Imtihon ---------------- #}
+  <section class="panel" aria-labelledby="exam-title">
+    <header class="panel-head"><h2 id="exam-title">Imtihon natijalari</h2><a class="more" href="{{ url_for('admin.attempts') }}">urinişlar →</a></header>
+    <dl class="minis">
+      <div><dt>Urinişlar</dt><dd>{{ exam.attempts }}</dd></div>
+      <div><dt>Tugatilgan</dt><dd>{{ exam.finished }}</dd></div>
+      <div><dt>Sertifikat</dt><dd>{{ exam.certificates }}</dd></div>
+      <div><dt>Ōrtaça natija</dt><dd>{{ exam.average ~ '%' if exam.average is not none else '—' }}</dd></div>
+      <div><dt>Muvaffaqiyat</dt><dd>{{ exam.pass_rate ~ '%' if exam.pass_rate is not none else '—' }}</dd></div>
+    </dl>
+    <h3>Sertifikatlar darajalar bōyiça</h3>
+    {{ hbars(exam.levels, 'Hali sertifikat berilmagan.', ' ta') }}
+  </section>
+
+  {# ---------------- Ōquv statistikasi ---------------- #}
+  <section class="panel" aria-labelledby="learn-title">
+    <header class="panel-head"><h2 id="learn-title">Eng kōp tugatilgan darslar</h2><small class="muted">{{ learning.learners }} ta ōquvçi · {{ learning.lessons_done }} ta dars</small></header>
+    {{ hbars(learning.top_done, 'Hali heç kim darsni tugatmagan.', ' ta ōquvçi') }}
+  </section>
+
+  <section class="panel" aria-labelledby="views-title">
+    <header class="panel-head"><h2 id="views-title">Eng kōp kōrilgan darslar</h2></header>
+    {{ hbars(learning.top_viewed, 'Hali kōrişlar yōq.', ' marta') }}
+  </section>
+
+  <section class="panel" aria-labelledby="games-title">
+    <header class="panel-head"><h2 id="games-title">Ōyinlar</h2><small class="muted">ōynaganlar soni · jami yulduz</small></header>
+    {{ hbars(learning.games, 'Hali heç kim ōynamagan.', ' ta ōyinçi') }}
+  </section>
+</div>
+
 <h2>Oxirgi kiriş va çiqişlar <a class="more" href="{{ url_for('admin.events') }}">barçasi →</a></h2>
 {% include "admin/_events_table.html" %}
 {% endblock %}

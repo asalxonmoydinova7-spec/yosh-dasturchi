@@ -14,6 +14,11 @@ Imkoniyatlar:
     /admin/certificates          — sertifikatlar: ōçiriş (tekşiriş sahifasi “topilmadi” deydi)
     /admin/attempts              — imtihon urinişlari: ōçiriş
     /admin/log                   — adminning barça amallari (audit)
+    /admin/online                — “hozir saytda” bloki (bosh sahifa uni har 30 soniyada yangilaydi)
+
+Bosh sahifada: 30 kunlik faollik grafigi (kirişlar va yangi foydalanuvçilar), Telegram/Google ulushi,
+ōquv statistikasi (eng kōp tugatilgan va kōrilgan darslar, ōyinlar, imtihon natijalari). Menyuda — admin
+oxirgi marta kōrganidan beri kelgan yangi fikr, xabar, foydalanuvçi va sertifikatlar soni (admin_seen).
 
 Himoya: CSRF (har bir forma), login sahifasiga IP bōyiça limit (security.RATE_RULES) va 15 daqiqada
 10 ta xato urinişdan keyin vaqtinçalik bloklaş, sessiya ADMIN_IDLE_MINUTES harakatsizlikda va 8 soatdan
@@ -26,8 +31,10 @@ import hashlib
 import hmac
 import io
 import json
+import math
 import threading
 import time
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from flask import (
@@ -39,6 +46,7 @@ import auth
 import community
 import config
 import security
+from games import GAMES_BY_SLUG
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -113,6 +121,48 @@ def _guard():
     if current_admin() is None:
         return redirect(url_for("admin.login", next=request.path))
     return None
+
+
+# bōlim → (yangi yozuvlarni sanaş, eng oxirgi belgi). Belgi — id yoki vaqt (ISO qator)
+SEEN_SECTIONS = {
+    "reviews": ("SELECT COUNT(*) FROM reviews WHERE id > ?", "SELECT MAX(id) FROM reviews", int),
+    "messages": ("SELECT COUNT(*) FROM messages WHERE id > ?", "SELECT MAX(id) FROM messages", int),
+    "users": ("SELECT COUNT(*) FROM users WHERE id > ?", "SELECT MAX(id) FROM users", int),
+    "certificates": ("SELECT COUNT(*) FROM certificates WHERE issued_at > ?", "SELECT MAX(issued_at) FROM certificates", str),
+}
+
+
+def _seen_marks(db):
+    return {row["section"]: row["mark"] for row in db.execute("SELECT section, mark FROM admin_seen").fetchall()}
+
+
+def _mark_seen(section):
+    """Admin bōlimni oçdi — undagi hozirgi yozuvlar “kōrilgan” hisoblanadi."""
+    db = community.get_db()
+    latest = db.execute(SEEN_SECTIONS[section][1]).fetchone()[0]
+    if latest is None:
+        return
+    db.execute(
+        "INSERT INTO admin_seen (section, mark) VALUES (?, ?) ON CONFLICT(section) DO UPDATE SET mark = excluded.mark",
+        (section, str(latest)),
+    )
+    db.commit()
+
+
+@bp.app_context_processor
+def _admin_badges():
+    if request.blueprint != "admin" or current_admin() is None:
+        return {}
+    db = community.get_db()
+    marks, badges = _seen_marks(db), {}
+    for section, (count_sql, _latest, kind) in SEEN_SECTIONS.items():
+        mark = marks.get(section)
+        try:
+            value = kind(mark) if mark is not None else (0 if kind is int else "")
+        except ValueError:
+            value = 0 if kind is int else ""
+        badges[section] = db.execute(count_sql, (value,)).fetchone()[0]
+    return {"badges": badges}
 
 
 @bp.after_request
@@ -252,7 +302,176 @@ def dashboard():
         "SELECT e.event, e.provider, e.created_at, e.user_id, u.full_name, u.username, u.auth_provider "
         "FROM login_events e LEFT JOIN users u ON u.id = e.user_id ORDER BY e.id DESC LIMIT 15"
     ).fetchall()
-    return render_template("admin/dashboard.html", stats=stats, events=events, event_names=EVENT_NAMES)
+    return render_template(
+        "admin/dashboard.html", stats=stats, events=events, event_names=EVENT_NAMES,
+        activity=_activity(db), providers=_provider_split(stats), learning=_learning(db), exam=_exam_stats(db),
+        **_online(db),
+    )
+
+
+@bp.get("/online")
+def online():
+    """“Hozir saytda” bloki — bosh sahifa uni har 30 soniyada yangilaydi."""
+    return render_template("admin/_online.html", **_online(community.get_db()))
+
+
+# ---------------------------------------------------------------- grafiklar va statistika
+ACTIVITY_DAYS = 30
+CHART = {"w": 1000, "h": 250, "left": 34, "right": 96, "top": 16, "bottom": 28}
+
+
+def _local_date(value):
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(LOCAL_TZ).date()
+
+
+def _nice_max(value):
+    """Ōq uçun “yumaloq” yuqori çegara: 4, 5, 10, 20, 50, 100…"""
+    if value <= 4:
+        return 4
+    power = 10 ** math.floor(math.log10(value))
+    for step in (1, 2, 2.5, 5, 10):
+        if value <= step * power:
+            return int(step * power)
+    return int(10 * power)
+
+
+def _activity(db):
+    """30 kunlik faollik: har kuni nechta kiriş va nechta yangi foydalanuvçi (Toşkent vaqti bōyiça)."""
+    today = datetime.now(LOCAL_TZ).date()
+    days = [today - timedelta(days=offset) for offset in range(ACTIVITY_DAYS - 1, -1, -1)]
+    since = _iso_ago(days=ACTIVITY_DAYS + 1)
+    series = {}
+    for key, sql in (
+        ("logins", "SELECT created_at FROM login_events WHERE event = 'login' AND created_at >= ?"),
+        ("new_users", "SELECT created_at FROM users WHERE created_at >= ?"),
+    ):
+        counts = Counter(_local_date(row[0]) for row in db.execute(sql, (since,)).fetchall())
+        series[key] = [counts.get(day, 0) for day in days]
+
+    c = CHART
+    plot_w, plot_h = c["w"] - c["left"] - c["right"], c["h"] - c["top"] - c["bottom"]
+    top = _nice_max(max(series["logins"] + series["new_users"] + [0]))
+    step = plot_w / (len(days) - 1)
+    x = lambda i: round(c["left"] + i * step, 1)  # noqa: E731
+    y = lambda v: round(c["top"] + plot_h - v / top * plot_h, 1)  # noqa: E731
+    lines = []
+    for key, label in (("logins", "Kirişlar"), ("new_users", "Yangi foydalanuvçilar")):
+        values = series[key]
+        lines.append({
+            "key": key, "label": label, "total": sum(values),
+            "points": " ".join(f"{x(i)},{y(v)}" for i, v in enumerate(values)),
+            "end_x": x(len(values) - 1), "end_y": y(values[-1]), "last": values[-1],
+        })
+    # Oxirgi qiymat yorliqlari bir-birining ustiga tuşmasin
+    if abs(lines[0]["end_y"] - lines[1]["end_y"]) < 14:
+        upper, lower = sorted(lines, key=lambda line: line["end_y"])
+        upper["label_y"], lower["label_y"] = upper["end_y"] - 7, lower["end_y"] + 7
+    for line in lines:
+        line.setdefault("label_y", line["end_y"])
+    ticks = [{"value": value, "y": y(value)} for value in (0, top // 2, top)]
+    columns = [
+        {"x": round(x(i) - step / 2, 1), "cx": x(i), "date": day.strftime("%d.%m"),
+         "logins": series["logins"][i], "new_users": series["new_users"][i]}
+        for i, day in enumerate(days)
+    ]
+    # Sana yorliqlari oxiridan har 7 kunda: “bugun”, keyin bir hafta oldin… (ustma-ust tuşmaydi)
+    labels = [{"x": x(i), "text": "bugun" if i == len(days) - 1 else days[i].strftime("%d.%m")}
+              for i in range(len(days) - 1, -1, -7)]
+    return {"chart": c, "lines": lines, "ticks": ticks, "columns": columns, "labels": labels,
+            "step": round(step, 1), "plot_bottom": c["top"] + plot_h, "plot_right": c["w"] - c["right"],
+            "total": sum(series["logins"]) + sum(series["new_users"])}
+
+
+def _provider_split(stats):
+    total = stats["telegram"] + stats["google"]
+    parts = []
+    for key, label in (("telegram", "Telegram"), ("google", "Google")):
+        share = round(stats[key] * 100 / total) if total else 0
+        parts.append({"key": key, "label": label, "count": stats[key], "share": share})
+    if total and sum(part["share"] for part in parts) != 100:
+        parts[-1]["share"] = 100 - parts[0]["share"]
+    return {"total": total, "parts": parts}
+
+
+def _bars(pairs, limit=8):
+    pairs = [(label, count) for label, count in pairs if count][:limit]
+    top = max((count for _label, count in pairs), default=0)
+    return [{"label": label, "count": count, "width": round(count * 100 / top, 1) if top else 0}
+            for label, count in pairs]
+
+
+def _lesson_title(key):
+    lesson = current_app.config.get("YD_LESSONS", {}).get(key)
+    if not lesson:
+        return key
+    return f"{lesson.get('number') or ''} {lesson['title'].get('uz') or key}".strip()
+
+
+def _learning(db):
+    """Ōquv statistikasi: user_progress (tugatilgan darslar, ōyin yulduzlari) va views jadvallaridan."""
+    done, players, stars = Counter(), Counter(), Counter()
+    learners = 0
+    for (raw,) in db.execute("SELECT data FROM user_progress LIMIT 20000").fetchall():
+        try:
+            data = json.loads(raw or "{}")
+        except ValueError:
+            continue
+        lessons = [key for key in (data.get("done") or []) if isinstance(key, str)]
+        games = data.get("stars") if isinstance(data.get("stars"), dict) else {}
+        if lessons or games:
+            learners += 1
+        done.update(set(lessons))
+        for slug, levels in games.items():
+            if slug in GAMES_BY_SLUG and isinstance(levels, list):
+                players[slug] += 1
+                stars[slug] += sum(int(v) for v in levels if isinstance(v, (int, float)))
+    views = db.execute("SELECT lesson_key, count FROM views ORDER BY count DESC LIMIT 8").fetchall()
+    return {
+        "learners": learners,
+        "lessons_done": sum(done.values()),
+        "top_done": _bars((_lesson_title(key), count) for key, count in done.most_common(8)),
+        "top_viewed": _bars((_lesson_title(row[0]), row[1]) for row in views),
+        "games": _bars(
+            (GAMES_BY_SLUG[slug]["title"]["uz"] + f" · ⭐ {stars[slug]}", count)
+            for slug, count in players.most_common(8)
+        ),
+    }
+
+
+def _level_name(level):
+    import exam  # faqat nom va belgi uçun
+    info = exam.LEVELS.get(level) or {}
+    return f"{info.get('icon', '')} {str(level).capitalize()}".strip()
+
+
+def _exam_stats(db):
+    one = lambda sql: db.execute(sql).fetchone()[0]  # noqa: E731
+    finished = one("SELECT COUNT(*) FROM exam_attempts WHERE finished = 1")
+    certificates = one("SELECT COUNT(*) FROM certificates")
+    average = one("SELECT AVG(percent) FROM certificates")
+    levels = db.execute("SELECT level, COUNT(*) AS n FROM certificates GROUP BY level ORDER BY n DESC").fetchall()
+    return {
+        "attempts": one("SELECT COUNT(*) FROM exam_attempts"),
+        "finished": finished,
+        "certificates": certificates,
+        "average": round(float(average)) if average is not None else None,
+        "pass_rate": round(certificates * 100 / finished) if finished else None,
+        "levels": _bars((_level_name(row[0]), row[1]) for row in levels),
+    }
+
+
+def _online(db):
+    users = db.execute(
+        "SELECT id, full_name, username, avatar_url, auth_provider, last_seen_at FROM users "
+        "WHERE last_seen_at >= ? ORDER BY last_seen_at DESC LIMIT 24", (_iso_ago(minutes=5),),
+    ).fetchall()
+    return {"online_users": users, "online_visitors": community.online_count(db)}
 
 
 # ---------------------------------------------------------------- foydalanuvçilar
@@ -286,6 +505,7 @@ def users():
         params, f"SELECT COUNT(*) FROM users u WHERE {where}",
     )
     online_since = _iso_ago(minutes=5)
+    _mark_seen("users")
     return render_template("admin/users.html", rows=rows, pager=pager, q=q, provider=provider,
                            online_since=online_since)
 
@@ -403,6 +623,7 @@ def reviews():
     where = {"hidden": "hidden = 1", "visible": "hidden = 0"}.get(status, "1 = 1")
     rows, pager = _paged(f"SELECT * FROM reviews WHERE {where} ORDER BY id DESC", (),
                          f"SELECT COUNT(*) FROM reviews WHERE {where}")
+    _mark_seen("reviews")
     return render_template("admin/reviews.html", rows=rows, pager=pager, status=status)
 
 
@@ -431,6 +652,7 @@ def review_action(review_id, action):
 @bp.get("/messages")
 def messages():
     rows, pager = _paged("SELECT * FROM messages ORDER BY id DESC", (), "SELECT COUNT(*) FROM messages")
+    _mark_seen("messages")
     return render_template("admin/messages.html", rows=rows, pager=pager)
 
 
@@ -459,6 +681,7 @@ def certificates():
         f"WHERE {where} ORDER BY c.issued_at DESC",
         params, f"SELECT COUNT(*) FROM certificates c WHERE {where}",
     )
+    _mark_seen("certificates")
     return render_template("admin/certificates.html", rows=rows, pager=pager, q=q)
 
 

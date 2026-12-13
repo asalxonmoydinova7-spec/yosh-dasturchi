@@ -162,6 +162,9 @@ a.review-target:hover { text-decoration: underline; }
 .auth-slot { display: flex; align-items: center; flex-shrink: 0; }
 .btn-login { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
 .btn-login:hover, .btn-login:focus-visible { background: var(--accent); color: #fff; }
+.btn-admin { margin-right: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px; background: #1d2136; color: #fff; font-weight: 700; font-size: 13.5px; text-decoration: none; white-space: nowrap; }
+.btn-admin:hover, .btn-admin:focus-visible { background: var(--accent); color: #fff; text-decoration: none; }
+.btn-admin[hidden] { display: none; }
 .auth-user { display: inline-flex; align-items: center; gap: 8px; max-width: 220px; }
 .auth-avatar, .auth-initial { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; object-fit: cover; }
 .auth-initial { display: inline-grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; }
@@ -181,7 +184,7 @@ a.review-target:hover { text-decoration: underline; }
 .auth-privacy { font-size: 13px; }
 @media (max-width: 720px) {
   .btn-login { padding: 6px 10px; }
-  .btn-login span:last-child, .auth-name { display: none; }
+  .btn-login span:last-child, .btn-admin span:last-child, .auth-name { display: none; }
   .auth-user { cursor: default; }
 }
 

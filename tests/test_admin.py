@@ -201,3 +201,52 @@ class DataTests(AdminTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DashboardTests(AdminTestCase):
+    def setUp(self):
+        super().setUp()
+        self.post("/auth/telegram", {"telegram": widget_payload(id=901, first_name="Malika", username="malika_uz")})
+        self.admin_login()
+
+    def test_admin_button_only_for_admin(self):
+        self.assertTrue(self.client.get("/auth/me").get_json()["admin"])
+        self.form("/admin/logout")
+        self.assertFalse(self.client.get("/auth/me").get_json()["admin"])
+        self.assertIn("data-auth-admin", self.client.get("/uz/").get_data(as_text=True))
+
+    def test_dashboard_has_charts_and_online_block(self):
+        html = self.client.get("/admin/").get_data(as_text=True)
+        self.assertIn("Faollik — oxirgi 30 kun", html)
+        self.assertEqual(html.count('class="hit"'), admin.ACTIVITY_DAYS)
+        self.assertIn("Jadval kōrinişida", html)
+        self.assertIn("Malika", html)  # hozir saytda
+        self.assertIn("Kiriş usuli", html)
+        online = self.client.get("/admin/online")
+        self.assertEqual(online.status_code, 200)
+        self.assertIn("Malika", online.get_data(as_text=True))
+
+    def test_learning_stats_from_progress(self):
+        uid = self.sql("SELECT id FROM users")[0][0]
+        lesson = next(iter(app.app.config["YD_LESSONS"]))
+        self.sql("INSERT INTO user_progress (user_id, data, updated_at) VALUES (?, ?, 0)",
+                 (uid, '{"done": ["%s"], "stars": {"robot": [3, 2]}}' % lesson))
+        html = self.client.get("/admin/").get_data(as_text=True)
+        title = app.app.config["YD_LESSONS"][lesson]["title"]["uz"]
+        self.assertIn(title, html)
+        self.assertIn("⭐ 5", html)
+
+    def test_badges_count_new_items_until_seen(self):
+        self.sql("INSERT INTO messages (name, contact, topic, text, lang, created_at) "
+                 "VALUES ('Ali', '@ali', 'savol', 'Salom', 'uz', '2026-12-01T10:00:00Z')")
+        html = self.client.get("/admin/").get_data(as_text=True)
+        self.assertIn('class="badge"', html)
+        self.client.get("/admin/messages")
+        self.client.get("/admin/users")
+        html = self.client.get("/admin/").get_data(as_text=True)
+        self.assertNotIn('class="badge"', html)
+
+    def test_theme_script_has_nonce_and_confirm_dialog(self):
+        html = self.client.get("/admin/").get_data(as_text=True)
+        self.assertIn("data-confirm-dialog", html)
+        self.assertIn("yd-admin-theme", html)

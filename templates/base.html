@@ -119,6 +119,8 @@
     {# Telefonda: qidiriş va “til + sozlamalar” ixçam tugmalar orqali oçiladi #}
     {# Ixtiyoriy kiriş: holatni auth.js /auth/me orqali çizadi (HTML hamma uçun bir xil — keşlaş xavfsiz) #}
     <div class="auth-slot" data-auth-slot>
+      {# Faqat admin sifatida kirgan kişiga kōrinadi (auth.js, /auth/me → admin: true) #}
+      <a class="btn-admin" href="/admin/" hidden data-auth-admin title="Admin paneli"><span aria-hidden="true">🛡️</span> <span>Admin</span></a>
       <button class="btn-login" type="button" aria-haspopup="dialog" hidden data-auth-open><span aria-hidden="true">🔑</span> <span>{{ t('login') }}</span></button>
       <div class="auth-user" hidden data-auth-user>
         <img class="auth-avatar" alt="" width="30" height="30" referrerpolicy="no-referrer" hidden data-auth-avatar>

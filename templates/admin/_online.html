@@ -1,0 +1,20 @@
+{# “Hozir saytda” — bosh sahifa va /admin/online (har 30 soniyada yangilanadi) #}
+<div class="online-head">
+  <span class="pulse" aria-hidden="true"></span>
+  <b>{{ online_users|length }}</b> ta foydalanuvçi akkaunti bilan saytda{% if online_visitors %} · jami <b>{{ online_visitors }}</b> ta oçiq sahifa{% endif %}
+</div>
+{% if online_users %}
+  <ul class="online-list">
+    {% for u in online_users %}
+      <li>
+        <a href="{{ url_for('admin.user_detail', user_id=u.id) }}" title="{{ u.full_name }} — oxirgi faollik {{ u.last_seen_at|admintime }}">
+          {% if u.avatar_url %}<img src="{{ u.avatar_url }}" alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy">{% else %}<span class="initial" aria-hidden="true">{{ (u.full_name or '?')[:1] }}</span>{% endif %}
+          <span class="online-name">{{ u.full_name }}</span>
+          <small>{{ u.username or u.auth_provider|capitalize }}</small>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted empty">Hozir akkaunt bilan kirgan heç kim saytda emas.</p>
+{% endif %}

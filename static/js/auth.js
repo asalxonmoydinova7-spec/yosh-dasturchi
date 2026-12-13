@@ -52,6 +52,8 @@
     const anyProvider = Boolean(providers.telegram || providers.google);
     openButton.hidden = Boolean(user) || !anyProvider;
     userBox.hidden = !user;
+    const adminLink = $("[data-auth-admin]", slot);
+    if (adminLink) adminLink.hidden = !info.admin;
     if (user) {
       const avatar = $("[data-auth-avatar]", userBox);
       const initial = $("[data-auth-initial]", userBox);
