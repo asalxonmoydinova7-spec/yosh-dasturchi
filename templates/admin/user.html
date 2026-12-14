@@ -10,6 +10,7 @@
     <p class="muted">{% if user.username %}{{ user.username }} · {% endif %}{{ user.auth_provider }} · ID {{ user.provider_id }} · ichki #{{ user.id }}</p>
   </div>
 </div>
+{% if owner %}<p class="muted">🛡 Bu — sizning (admin) akkauntingiz: u bilan istalgan qurilmada kirsangiz, saytda “Admin” tugmasi kōrinadi.</p>{% endif %}
 <dl class="facts">
   <div><dt>Rōyxatdan ōtgan</dt><dd>{{ user.created_at|admintime }}</dd></div>
   <div><dt>Oxirgi kiriş</dt><dd>{{ user.last_login_at|admintime }}</dd></div>
@@ -26,6 +27,9 @@
     {{ post_button(url_for('admin.user_action', user_id=user.id, action='unblock'), 'Blokdan çiqariş') }}
   {% else %}
     {{ post_button(url_for('admin.user_action', user_id=user.id, action='block'), 'Bloklaş', 'btn-warn', 'Foydalanuvçi bloklansinmi? U saytga kira olmay qoladi.') }}
+  {% endif %}
+  {% if owner %}
+    {{ post_button(url_for('admin.user_action', user_id=user.id, action='owner-off'), '🛡 Saytdagi Admin tugmasini olib taşlaş', 'btn-ghost', 'Bu akkauntda saytdagi “Admin” tugmasi endi kōrinmasinmi? (Admin paneliga kiriş ōzgarmaydi.)') }}
   {% endif %}
   {{ post_button(url_for('admin.user_action', user_id=user.id, action='reset-progress'), 'Natijalarini tozalaş', 'btn-warn', 'Ōqilgan darslar va ōyin yulduzlari ōçirilsinmi?') }}
   {{ post_button(url_for('admin.user_action', user_id=user.id, action='delete'), 'Akkauntni ōçiriş', 'btn-danger', 'Akkaunt, natijalar va kiriş tarixi butunlay ōçirilsinmi? Sertifikatlar qoladi.') }}

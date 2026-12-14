@@ -357,3 +357,46 @@ class BetaTests(AdminTestCase):
         self.assertIn("/uz/?from=maktab_5", html)
         self.assertIn("/uz/sorovnoma/?from=maktab_5", html)
         self.assertIn("faqat lotin", self.client.get("/admin/sources?name=Ōq sinf").get_data(as_text=True))
+
+
+class AdminButtonEverywhereTests(AdminTestCase):
+    """Admin ōz akkauntida kirgan bōlsa — boşqa qurilma/brauzerda ham saytda “🛡 Admin” tugmasi (parol baribir sōraladi)."""
+
+    def other_device(self, user_id=4242):
+        client = app.app.test_client()
+        client.get("/uz/")
+        token = client.get_cookie("yd-csrf").value
+        client.post("/auth/telegram", json={"telegram": widget_payload(id=user_id)}, headers={"X-CSRF-Token": token})
+        return client
+
+    def test_user_then_admin_login_marks_account(self):
+        self.post("/auth/telegram", {"telegram": widget_payload()})
+        self.admin_login()
+        other = self.other_device()
+        me = other.get("/auth/me").get_json()
+        self.assertTrue(me["admin_link"])
+        self.assertFalse(me["admin"])
+        self.assertEqual(other.get("/admin/").status_code, 302)  # parol baribir kerak
+
+    def test_admin_then_user_login_marks_account(self):
+        self.admin_login()
+        self.post("/auth/telegram", {"telegram": widget_payload()})
+        self.assertTrue(self.other_device().get("/auth/me").get_json()["admin_link"])
+
+    def test_other_users_do_not_see_button(self):
+        self.post("/auth/telegram", {"telegram": widget_payload()})
+        self.admin_login()
+        me = self.other_device(user_id=777).get("/auth/me").get_json()
+        self.assertFalse(me["admin_link"])
+
+    def test_owner_mark_can_be_removed(self):
+        self.post("/auth/telegram", {"telegram": widget_payload()})
+        self.admin_login()
+        uid = self.sql("SELECT id FROM users")[0][0]
+        self.assertIn("sizning (admin) akkauntingiz", self.client.get(f"/admin/users/{uid}").get_data(as_text=True))
+        self.form(f"/admin/users/{uid}/owner-off")
+        self.assertFalse(self.other_device().get("/auth/me").get_json()["admin_link"])
+
+    def test_sidebar_has_hidden_admin_link(self):
+        html = self.client.get("/uz/kitob/").get_data(as_text=True)
+        self.assertEqual(html.count("data-auth-admin"), 2)  # yuqori panel va ☰ menyu

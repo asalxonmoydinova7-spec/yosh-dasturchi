@@ -199,6 +199,10 @@ def login(user):
     session.update(kept)
     if admin_session:
         session["admin"] = admin_session
+        import admin  # aylanma importdan qoçiş
+
+        if admin.current_admin():
+            admin.remember_owner(int(user["id"]))  # admin ōz akkauntida — boşqa qurilmalarda ham tugma kōrinsin
     session.permanent = False  # brauzer yopilganda kiriş ham tugaydi — keyingi safar yana kiriş oynasi
     session["uid"] = int(user["id"])
     session["seen"] = int(time.time())
@@ -743,24 +747,31 @@ def google_callback():
 
 
 # ---------------------------------------------------------------- umumiy
-def _is_admin():
+def _admin_state(user):
+    """(şu brauzerda admin sessiyasi bormi, saytda “🛡 Admin” tugmasini kōrsatiş kerakmi)."""
     import admin  # aylanma importdan qoçiş: admin.py auth’ni import qiladi
-    return admin.current_admin() is not None
+
+    active = admin.current_admin() is not None
+    owner = user is not None and admin.enabled() and admin.is_owner(int(user["id"]))
+    return active, active or owner
 
 
 @bp.get("/me")
 def me():
     username = bot_username() if bot_token() else ""
+    user = current_user()
+    admin_active, admin_link = _admin_state(user)
     response = jsonify(
         {
             "ok": True,
-            "user": public_user(current_user()),
+            "user": public_user(user),
             "providers": {
                 "telegram": bool(username and bot_id()),
                 "telegram_bot": bot_login_enabled(),
                 "google": google_enabled(),
             },
-            "admin": _is_admin(),
+            "admin": admin_active,
+            "admin_link": admin_link,
             "telegram_bot": username,
             "telegram_bot_id": bot_id() if username else None,
         }

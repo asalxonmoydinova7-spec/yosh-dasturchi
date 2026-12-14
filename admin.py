@@ -91,6 +91,26 @@ def current_admin():
     return data["u"]
 
 
+def remember_owner(user_id):
+    """Admin şu foydalanuvçi akkauntida ham kirgan — boşqa qurilma/brauzerlarda ham saytda “🛡 Admin” tugmasi kōrinsin.
+    Panelga kiriş uçun parol baribir sōraladi (admin sessiyasi har brauzerda alohida)."""
+    if not isinstance(user_id, int):
+        return
+    db = community.get_db()
+    db.execute(
+        "INSERT INTO admin_seen (section, mark) VALUES (?, ?) ON CONFLICT(section) DO UPDATE SET mark = excluded.mark",
+        (f"owner:{user_id}", community.now_iso()),
+    )
+    db.commit()
+
+
+def is_owner(user_id):
+    if not isinstance(user_id, int):
+        return False
+    row = community.get_db().execute("SELECT 1 FROM admin_seen WHERE section = ?", (f"owner:{user_id}",)).fetchone()
+    return row is not None
+
+
 def log_action(action, target="", details=""):
     db = community.get_db()
     db.execute(
@@ -263,6 +283,7 @@ def login():
                 security.rotate_csrf()
                 now = int(time.time())
                 session["admin"] = {"u": current_app.config["ADMIN_USERNAME"], "h": _fingerprint(), "t": now, "s": now}
+                remember_owner(session.get("uid"))
                 log_action("login")
                 community.send_telegram(f"🔐 Admin paneliga kirildi\nIP: {community.esc(ip)}")
                 return redirect(_safe_admin_path(request.args.get("next"), url_for("admin.dashboard")))
@@ -580,7 +601,7 @@ def user_detail(user_id):
         "admin/user.html", user=user, events=events, event_names=EVENT_NAMES,
         progress=_progress_summary(progress["data"]) if progress else None,
         progress_at=progress["updated_at"] if progress else None,
-        certificates=certificates, attempts=attempts,
+        certificates=certificates, attempts=attempts, owner=is_owner(user_id),
     )
 
 
@@ -595,6 +616,9 @@ def user_action(user_id, action):
     elif action == "unblock":
         db.execute("UPDATE users SET blocked = 0 WHERE id = ?", (user_id,))
         flash(f"{user['full_name']} blokdan çiqarildi.")
+    elif action == "owner-off":
+        db.execute("DELETE FROM admin_seen WHERE section = ?", (f"owner:{user_id}",))
+        flash("Bu akkauntda saytdagi “🛡 Admin” tugmasi endi kōrinmaydi.")
     elif action == "reset-progress":
         db.execute("DELETE FROM user_progress WHERE user_id = ?", (user_id,))
         flash("Ōquv natijalari (darslar, yulduzlar) tozalandi.")

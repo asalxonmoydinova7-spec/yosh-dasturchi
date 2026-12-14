@@ -1,4 +1,5 @@
 <aside class="sidebar" id="sidebar" aria-label="{{ t('contents') }}">
+  <a class="sidebar-admin" href="/admin/" hidden data-auth-admin>🛡️ Admin paneli</a>
   <div class="sidebar-title">{{ t('contents') }}</div>
   <nav class="toc-tree">
     {% for chapter in book.chapters %}

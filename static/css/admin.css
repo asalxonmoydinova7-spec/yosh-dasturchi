@@ -231,7 +231,8 @@ td.text { min-width: 260px; max-width: 520px; white-space: pre-wrap; overflow-wr
   .side nav { order: 3; width: 100%; display: flex; overflow-x: auto; gap: 4px; scrollbar-width: none; }
   .side nav a { flex-shrink: 0; padding: 7px 10px; }
   .side-foot { margin: 0 0 0 auto; display: flex; align-items: center; }
-  .side-foot > a, .theme-toggle [data-theme-label] { display: none; }
+  .theme-toggle [data-theme-label], .side-foot .site-label { display: none; }
+  .side-foot > a { padding: 6px 10px; border: 1px solid var(--border); border-radius: 9px; font-weight: 700; text-decoration: none; }
   .main { padding: 18px 14px 40px; }
   .hbars li { grid-template-columns: 1fr; gap: 3px; }
   .chart { overflow-x: auto; }

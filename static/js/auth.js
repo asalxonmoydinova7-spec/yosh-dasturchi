@@ -54,8 +54,8 @@
     const anyProvider = Boolean(providers.telegram || providers.google);
     openButton.hidden = Boolean(user) || !anyProvider;
     userBox.hidden = !user;
-    const adminLink = $("[data-auth-admin]", slot);
-    if (adminLink) adminLink.hidden = !info.admin;
+    // Admin tugmasi: şu brauzerda admin sessiyasi bōlsa yoki admin ōz akkaunti bilan kirgan bōlsa (boşqa qurilmada ham)
+    document.querySelectorAll("[data-auth-admin]").forEach((link) => { link.hidden = !(info.admin || info.admin_link); });
     if (user) {
       const avatar = $("[data-auth-avatar]", userBox);
       const initial = $("[data-auth-initial]", userBox);
