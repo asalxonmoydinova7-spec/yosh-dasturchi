@@ -77,7 +77,20 @@ class AccessTests(AdminTestCase):
 
     def test_login_form_needs_csrf(self):
         response = self.client.post("/admin/login", data={"username": ADMIN_USER, "password": ADMIN_PASS})
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("why=expired", response.headers["Location"])
+        self.assertIn("Sahifa eskirgan", self.client.get(response.headers["Location"]).get_data(as_text=True))
+        self.assertEqual(self.client.get("/admin/").status_code, 302)
+
+    def test_phone_keyboard_capital_letter_and_space_are_accepted(self):
+        response = self.admin_login(username=" " + ADMIN_USER.capitalize() + " ")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+
+    def test_login_inputs_disable_autocapitalize(self):
+        html = self.client.get("/admin/login").get_data(as_text=True)
+        self.assertEqual(html.count('autocapitalize="none"'), 2)
+        self.assertIn("data-pass-toggle", html)
 
     def test_next_cannot_leave_the_panel(self):
         self.token()
@@ -95,8 +108,9 @@ class AccessTests(AdminTestCase):
     def test_login_page_is_rate_limited(self):
         app.app.config.update(RATELIMIT_ENABLED=True, RATE_LIMIT_ADMIN=2)
         security.limiter.reset()
-        codes = [self.admin_login(password="xato").status_code for _ in range(3)]
-        self.assertEqual(codes[-1], 429)
+        responses = [self.admin_login(password="xato") for _ in range(3)]
+        self.assertEqual(responses[-1].status_code, 302)
+        self.assertIn("why=wait", responses[-1].headers["Location"])
 
     def test_changing_the_password_ends_admin_sessions(self):
         self.admin_login()

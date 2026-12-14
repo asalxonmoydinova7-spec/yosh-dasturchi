@@ -18,7 +18,7 @@ import time
 import unicodedata
 from collections import deque
 
-from flask import current_app, g, jsonify, request, session
+from flask import current_app, g, jsonify, redirect, request, session, url_for
 
 CSRF_COOKIE = "yd-csrf"
 CSRF_HEADER = "X-CSRF-Token"
@@ -146,6 +146,8 @@ def check_rate_limit():
             return None
         allowed, retry_after = limiter.hit(bucket, request.remote_addr or "?", limit, RATE_WINDOW)
         if not allowed:
+            if bucket == "admin_login":
+                return redirect(url_for("admin.login", why="wait"))
             response = jsonify({"ok": False, "error": "too_many", "retry_after": retry_after})
             response.status_code = 429
             response.headers["Retry-After"] = str(retry_after)
@@ -193,6 +195,8 @@ def check_csrf():
     expected = session.get("csrf", "")
     sent = _sent_csrf()
     if not expected or not sent or not hmac.compare_digest(str(expected), str(sent)):
+        if request.endpoint == "admin.login":  # oddiy HTML forma: tuşunarli xabar bilan qayta oçiladi
+            return redirect(url_for("admin.login", why="expired", next=request.args.get("next") or None))
         return jsonify({"ok": False, "error": "csrf"}), 403
     return None
 

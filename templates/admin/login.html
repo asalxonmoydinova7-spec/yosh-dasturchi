@@ -8,8 +8,14 @@
     <p class="muted">Faqat sayt administratori uçun.</p>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Login<input name="username" required maxlength="100" autocomplete="username" autofocus></label>
-    <label>Parol<input name="password" type="password" required maxlength="200" autocomplete="current-password"></label>
+    {# Telefon klaviaturasi birinçi harfni katta qilmasin va sōzni “tuzatmasin” #}
+    <label>Login<input name="username" required maxlength="100" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="{{ username or '' }}"{% if not username %} autofocus{% endif %}></label>
+    <label>Parol
+      <span class="pass-wrap">
+        <input name="password" type="password" required maxlength="200" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"{% if username %} autofocus{% endif %} data-password>
+        <button class="pass-toggle" type="button" aria-label="Parolni kōrsatiş" title="Parolni kōrsatiş" data-pass-toggle>👁</button>
+      </span>
+    </label>
     <button class="btn btn-primary" type="submit">Kiriş</button>
   </form>
 </main>

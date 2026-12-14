@@ -26,6 +26,17 @@
     });
   }
 
+  // ---- kiriş sahifasi: parolni kōrsatiş / yaşiriş (telefonda nima yozilganini tekşiriş uçun)
+  const passToggle = $("[data-pass-toggle]");
+  passToggle?.addEventListener("click", () => {
+    const input = $("[data-password]");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    passToggle.setAttribute("aria-pressed", String(show));
+    passToggle.textContent = show ? "🙈" : "👁";
+    input.focus();
+  });
+
   // ---- qisqa xabarlar 6 soniyadan keyin yōqoladi
   $$(".toast").forEach((toast, index) => {
     const hide = () => { toast.classList.add("hide"); setTimeout(() => toast.remove(), 320); };

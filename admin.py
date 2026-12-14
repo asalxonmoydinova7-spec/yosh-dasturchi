@@ -243,16 +243,21 @@ def _back(default):
 def login():
     if current_admin():
         return redirect(url_for("admin.dashboard"))
-    error = ""
+    error = {
+        "expired": "Sahifa eskirgan edi (brauzer qayta oçilgan bōlişi mumkin). Login va parolni qayta kiriting.",
+        "wait": "Juda kōp uriniş. 1 daqiqadan keyin qayta urinib kōring.",
+    }.get(request.args.get("why", ""), "")
     if request.method == "POST":
         ip = community.client_ip()
         if _too_many_failures(ip):
             error = "Juda kōp notōḡri uriniş. 15 daqiqadan keyin qayta urinib kōring."
         else:
-            username = request.form.get("username", "")[:100]
+            # Telefonda klaviatura qōşgan bōş joy va katta harf login’ni “notōḡri” qilib qōymasin
+            username = request.form.get("username", "")[:100].strip()
             password = request.form.get("password", "")[:200]
             # Ikkala tekşiruv ham doim bajariladi — javob vaqti login tōḡri/notōḡriligini oçib bermasin
-            name_ok = hmac.compare_digest(username.encode(), current_app.config["ADMIN_USERNAME"].encode())
+            name_ok = hmac.compare_digest(username.lower().encode(),
+                                          current_app.config["ADMIN_USERNAME"].strip().lower().encode())
             pass_ok = check_password_hash(current_app.config["ADMIN_PASSWORD_HASH"], password)
             if name_ok and pass_ok:
                 security.rotate_csrf()
@@ -269,7 +274,8 @@ def login():
             )
             db.commit()
             error = "Login yoki parol notōḡri."
-    return render_template("admin/login.html", error=error), (401 if error else 200)
+    username = request.form.get("username", "")[:100].strip() if request.method == "POST" else ""
+    return render_template("admin/login.html", error=error, username=username), (401 if error and request.method == "POST" else 200)
 
 
 @bp.post("/logout")
