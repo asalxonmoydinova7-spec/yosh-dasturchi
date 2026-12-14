@@ -212,3 +212,11 @@ Qiymatlar kiritilmagan bōlsa, `/admin/` 404 qaytaradi. Parolni almaştirsangiz,
 - Sōrovnoma javoblari: admin panel → **Sōrovnoma** (xulosa, izohlar, CSV). Har bir yangi javob haqida Telegram’ga xabar keladi.
 - Qayerdan kelişgani: admin panel → **Manbalar** → nom yozing (masalan `maktab5`) → tayyor havolani nusxalab,
   faqat şu joyga tarqating: `https://<sayt>/uz/?from=maktab5`. Panelda taşriflar, yangi akkauntlar va konversiya kōrinadi.
+
+## Telegram orqali kiriş — bot orqali (telefon raqamsiz)
+
+“Telegram orqali kiriş” bosilganda botimiz oçiladi: foydalanuvçi “Start” va “✅ Ha, kiraman” tugmalarini bosadi,
+sayt ōzi kiradi (Telegram’ning “Login request” xabari va telefon raqam sōralmaydi). Qōşimça sozlama kerak emas:
+birinçi kiriş urinişida sayt botga webhook’ni ōzi ulaydi (`<SITE_URL>/auth/telegram/webhook`, faqat HTTPS).
+Muhim: şu bot boşqa joyda webhook yoki getUpdates bilan işlatilmasin — Telegram yangiliklarni faqat bitta joyga yuboradi.
+Eski usul (telefon raqam orqali) kutiş oynasidagi havola orqali qoladi. Ōçiriş: `TELEGRAM_BOT_LOGIN=0`.

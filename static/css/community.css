@@ -211,3 +211,16 @@ a.review-target:hover { text-decoration: underline; }
 .continue-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .continue-go { color: var(--accent); font-weight: 700; white-space: nowrap; }
 @media (max-width: 560px) { .continue-go { display: none; } }
+
+/* Telegram bot orqali kiriş: tasdiq kutilayotgan blok (auth.js) */
+.tg-wait { margin: 4px 0; padding: 16px; display: grid; gap: 8px; border: 1.5px dashed #2aabee; border-radius: 14px; background: color-mix(in srgb, #2aabee 8%, var(--surface)); text-align: center; }
+.tg-wait[hidden] { display: none; }
+.tg-wait p { margin: 0; }
+.tg-wait-title { font-weight: 800; font-size: 16px; }
+.tg-wait-steps { color: var(--muted); font-size: 14px; }
+.tg-wait-code b { padding: 2px 10px; border-radius: 8px; background: var(--surface); font: 800 20px/1.4 var(--font-mono, monospace); letter-spacing: .18em; }
+.tg-open { justify-content: center; text-decoration: none !important; }
+.tg-wait-spin { color: var(--muted); font-size: 13.5px; animation: tg-pulse 1.6s ease-in-out infinite; }
+.tg-phone { justify-self: center; font-size: 13px; }
+@keyframes tg-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .tg-wait-spin { animation: none; } }

@@ -3,6 +3,8 @@
    - Telegram: kompyuterda — Telegram.Login.auth (popup oyna); telefonda va Telegram ičidagi brauzerda — oauth.telegram.org
      sahifasiga ōtiş, Telegram şu sahifaga #tgAuthResult=... bilan qaytaradi. Ikkala holda ham ma’lumot
      /auth/telegram ga yuboriladi va serverda HMAC-SHA256 imzo tekşiriladi.
+   - Telegram (asosiy usul, telefon raqamsiz): /auth/telegram/link → bot oçiladi → “Start” va “✅ Ha, kiraman” →
+     sayt /auth/telegram/check bilan kutadi va ōzi kiradi. Bot sozlanmagan bōlsa yoki foydalanuvçi tanlasa — eski usul.
    - Telegram Mini App ičida oçilsa: URL’dagi tgWebAppData (initData) avtomatik yuboriladi.
    - Google: /auth/google → Google → /auth/google/callback → şu sahifaga qaytadi.
    Foydalanuvçi ismi va rasmi faqat textContent / img.src orqali qōyiladi (XSS’ga qarşi). */
@@ -177,7 +179,119 @@
     }
   }
 
-  telegramButton.addEventListener("click", async () => {
+  // ------------------------------------------------------------ Telegram bot orqali (telefon raqamsiz)
+  const WAIT_KEY = "yd-tg-wait";
+  const isMobile = () => window.matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+  let waitBox = null;
+  let pollTimer = null;
+  let deadline = 0;
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function renderWait(data) {
+    if (!waitBox) {
+      waitBox = el("div", "tg-wait");
+      waitBox.setAttribute("aria-live", "polite");
+      telegramButton.after(waitBox);
+    }
+    const code = el("p", "tg-wait-code", `${tx("tg_code")} `);
+    code.append(el("b", "", data.code));
+    const openLink = el("a", "auth-provider auth-telegram tg-open", `📲 ${tx("tg_open")}`);
+    openLink.href = data.url;
+    openLink.target = "_blank";
+    openLink.rel = "noopener";
+    const phone = el("button", "link-btn tg-phone", tx("tg_phone_way"));
+    phone.type = "button";
+    phone.addEventListener("click", () => { stopWait(); telegramWidget(); });
+    waitBox.replaceChildren(
+      el("p", "tg-wait-title", tx("tg_wait_title")), el("p", "tg-wait-steps", tx("tg_wait_steps")),
+      code, openLink, el("p", "tg-wait-spin", tx("tg_waiting")), phone,
+    );
+    waitBox.hidden = false;
+    telegramButton.hidden = true;
+  }
+
+  function stopWait(message) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+    try { sessionStorage.removeItem(WAIT_KEY); } catch { /* — */ }
+    if (waitBox) waitBox.hidden = true;
+    telegramButton.hidden = !(info.providers && info.providers.telegram);
+    if (message) {
+      status.className = "form-status error";
+      status.textContent = message;
+    }
+  }
+
+  async function poll() {
+    clearTimeout(pollTimer);
+    if (Date.now() > deadline) { stopWait(tx("tg_expired")); return; }
+    try {
+      const data = await post("/auth/telegram/check");
+      if (data.status === "ok") { stopWait(); signedIn(data); return; }
+      if (data.status === "denied") { stopWait(tx("tg_denied")); return; }
+      if (data.status === "blocked") { stopWait(tx("tg_blocked")); return; }
+      if (data.status === "expired" || data.status === "none") { stopWait(tx("tg_expired")); return; }
+    } catch { /* tarmoq uzildi — keyingi safar */ }
+    pollTimer = setTimeout(poll, 2500);
+  }
+
+  function startWait(data, until) {
+    deadline = until;
+    renderWait(data);
+    try { sessionStorage.setItem(WAIT_KEY, JSON.stringify({ until, url: data.url, code: data.code })); } catch { /* — */ }
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, 2500);
+  }
+
+  async function botLogin() {
+    status.textContent = "";
+    // Kompyuterda oyna bosiş paytining ōzida oçiladi — aks holda brauzer uni “popup” deb bloklaydi
+    const popup = isMobile() ? null : window.open("", "_blank");
+    let data;
+    try {
+      data = await post("/auth/telegram/link");
+    } catch {
+      if (popup) popup.close();
+      telegramWidget();
+      return;
+    }
+    startWait(data, Date.now() + data.ttl * 1000);
+    if (popup) {
+      popup.opener = null;
+      popup.location.href = data.url;
+    }
+    // Telefonda: “📲 Telegram’ni oçiş” tugmasi kōrinadi — bosilganda Telegram ilovasi oçiladi
+  }
+
+  // Foydalanuvçi Telegram’dan qaytganda darhol tekşiramiz
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && pollTimer) poll(); });
+  window.addEventListener("focus", () => { if (pollTimer) poll(); });
+
+  function resumeBotLogin() {
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(WAIT_KEY) || "null"); } catch { /* — */ }
+    if (!saved || info.user || !(saved.until > Date.now())) {
+      try { sessionStorage.removeItem(WAIT_KEY); } catch { /* — */ }
+      return;
+    }
+    open();
+    startWait(saved, saved.until);
+    poll();
+  }
+
+  telegramButton.addEventListener("click", () => {
+    if (info.providers && info.providers.telegram_bot) botLogin();
+    else telegramWidget();
+  });
+
+  // ------------------------------------------------------------ Telegram rasmiy oynasi (telefon raqam orqali)
+  async function telegramWidget() {
     status.textContent = "";
     if (useRedirect()) {
       telegramRedirect();
@@ -198,7 +312,7 @@
         fail();
       }
     });
-  });
+  }
 
   async function telegramWebApp() {
     // Sayt Telegram bot ičida (Mini App) oçilganda Telegram URL’ga #tgWebAppData=... qōşadi
@@ -258,5 +372,6 @@
     }
     telegramReturn();
     telegramWebApp();
+    resumeBotLogin();
   });
 })();

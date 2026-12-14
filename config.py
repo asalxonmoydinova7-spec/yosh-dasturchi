@@ -160,3 +160,8 @@ CSP_ALLOW_EVAL = _env_flag("CSP_ALLOW_EVAL", True)
 # Sinov (beta) rejimi: sayt tepasida “🧪 Sinov rejimi — sōrovnomada fikringizni qoldiring” çizigi.
 # Saytni rasman işga tuşirganda Render → Environment’da BETA_MODE=0 qiling.
 BETA_MODE = _env_flag("BETA_MODE", True)
+
+# Bot orqali Telegram kirişi (telefon raqamsiz): kutiş sōrovlari limiti (IP, daqiqasiga)
+RATE_LIMIT_TG_CHECK = int(os.environ.get("RATE_LIMIT_TG_CHECK", "60"))
+# Telegram kirişi bot orqali (1) yoki faqat Telegram’ning rasmiy oynasi — telefon raqam bilan (0)
+TELEGRAM_BOT_LOGIN = _env_flag("TELEGRAM_BOT_LOGIN", True)

@@ -1096,6 +1096,45 @@ SURVEY_UI = {
 for _lang, _texts in SURVEY_UI.items():
     UI[_lang].update(_texts)
 
+# Telegram bot orqali kiriş (static/js/auth.js)
+TG_LOGIN_UI = {
+    "uz": {
+        "tg_wait_title": "Telegram’da tasdiqlang",
+        "tg_wait_steps": "Telegram’da botimiz oçiladi: “Start” (Boşlaş) tugmasini, keyin “✅ Ha, kiraman”ni bosing. Sayt ōzi oçiladi.",
+        "tg_code": "Botdagi kod şu bilan bir xil bōlsin:",
+        "tg_open": "Telegram’ni oçiş",
+        "tg_waiting": "⏳ Tasdiq kutilmoqda…",
+        "tg_phone_way": "Telefon raqam orqali kiriş (eski usul)",
+        "tg_expired": "Kutiş vaqti tugadi. “Telegram orqali kiriş”ni qayta bosing.",
+        "tg_denied": "Kiriş Telegram’da rad etildi.",
+        "tg_blocked": "Akkauntingiz bloklangan.",
+    },
+    "ru": {
+        "tg_wait_title": "Подтвердите в Telegram",
+        "tg_wait_steps": "В Telegram откроется наш бот: нажмите «Start» (Начать), затем «✅ Ha, kiraman». Сайт откроется сам.",
+        "tg_code": "Код в боте должен совпадать с этим:",
+        "tg_open": "Открыть Telegram",
+        "tg_waiting": "⏳ Ожидаем подтверждения…",
+        "tg_phone_way": "Войти по номеру телефона (старый способ)",
+        "tg_expired": "Время ожидания истекло. Нажмите «Войти через Telegram» ещё раз.",
+        "tg_denied": "Вход отклонён в Telegram.",
+        "tg_blocked": "Ваш аккаунт заблокирован.",
+    },
+    "en": {
+        "tg_wait_title": "Confirm in Telegram",
+        "tg_wait_steps": "Our bot will open in Telegram: tap “Start”, then “✅ Ha, kiraman”. The site will sign you in by itself.",
+        "tg_code": "The code in the bot should match this one:",
+        "tg_open": "Open Telegram",
+        "tg_waiting": "⏳ Waiting for confirmation…",
+        "tg_phone_way": "Sign in with phone number (old way)",
+        "tg_expired": "Time is up. Tap “Sign in with Telegram” again.",
+        "tg_denied": "Sign-in was declined in Telegram.",
+        "tg_blocked": "Your account is blocked.",
+    },
+}
+for _lang, _texts in TG_LOGIN_UI.items():
+    UI[_lang].update(_texts)
+
 
 def translate(lang, key, **values):
     text = UI.get(lang, {}).get(key) or UI[DEFAULT_LANGUAGE].get(key, key)

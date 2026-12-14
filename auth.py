@@ -166,7 +166,7 @@ def public_user(user):
     }
 
 
-def upsert_user(provider, provider_id, full_name, avatar_url, username=""):
+def upsert_user(provider, provider_id, full_name, avatar_url, username="", source=None):
     if provider not in PROVIDERS or not str(provider_id) or len(str(provider_id)) > 128:
         raise ValueError(provider)
     db = community.get_db()
@@ -175,10 +175,13 @@ def upsert_user(provider, provider_id, full_name, avatar_url, username=""):
         "INSERT INTO users (auth_provider, provider_id, full_name, avatar_url, username, created_at, last_login_at, "
         "last_seen_at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (auth_provider, provider_id) DO UPDATE SET "
-        "full_name = excluded.full_name, avatar_url = excluded.avatar_url, username = excluded.username, "
+        "full_name = excluded.full_name, username = excluded.username, "
+        # Bot orqali kirişda rasm kelmaydi — bōş bōlsa, avvalgi rasm saqlanib qoladi
+        "avatar_url = CASE WHEN excluded.avatar_url <> '' THEN excluded.avatar_url ELSE users.avatar_url END, "
         "last_login_at = excluded.last_login_at, last_seen_at = excluded.last_seen_at",
         # source — faqat yangi akkauntga yoziladi (ON CONFLICT’da ōzgarmaydi): qayerdan kelgani
-        (provider, str(provider_id), full_name, avatar_url, username, moment, moment, moment, beta.session_source()),
+        (provider, str(provider_id), full_name, avatar_url, username, moment, moment, moment,
+         beta.session_source() if source is None else source),
     )
     db.commit()
     return db.execute(
@@ -331,6 +334,234 @@ def telegram_login():
     return jsonify({"ok": True, "user": public_user(row)})
 
 
+# ---------------------------------------------------------------- Telegram bot orqali kiriş (telefon raqamsiz)
+# 1) Sayt: POST /auth/telegram/link → bir martalik token (sessiyada) va t.me/<bot>?start=login_<token> havolasi.
+# 2) Foydalanuvçi Telegram’da “Start” bosadi → bot (webhook) saytdagi 4 xonali kodni kōrsatib, “✅ Ha, kiraman”
+#    tugmasi bilan tasdiq sōraydi (begona havola bilan akkauntni boşqa brauzerga “berib yuboriş”dan himoya).
+# 3) Sayt POST /auth/telegram/check bilan kutadi; tasdiqlangaç şu brauzerda kiriş amalga oşadi.
+# Bazada token emas, faqat uning SHA-256 xeşi; havola 10 daqiqa amal qiladi va bir marta işlatiladi.
+TG_LINK_TTL = 10 * 60
+_webhook_lock = threading.Lock()
+_webhook_state = {"url": None, "checked": 0.0}
+
+
+def _token_hash(raw):
+    return hashlib.sha256(str(raw).encode("utf-8")).hexdigest()
+
+
+def webhook_secret():
+    """Telegram har bir webhook sōroviga qōşadigan maxfiy sarlavha (tokendan hosil qilinadi)."""
+    return hmac.new(bot_token().encode("utf-8"), b"yd-telegram-webhook", hashlib.sha256).hexdigest()[:48]
+
+
+def public_base():
+    return (current_app.config.get("SITE_URL") or request.url_root).rstrip("/")
+
+
+def bot_login_enabled():
+    if not (bot_token() and bot_username()) or not current_app.config.get("TELEGRAM_BOT_LOGIN", True):
+        return False
+    # Webhook faqat HTTPS manzilga ulanadi (lokal http’da — eski usul: Telegram oynasi)
+    return bool(current_app.config.get("TESTING")) or public_base().startswith("https://")
+
+
+def bot_api(method, payload):
+    token = bot_token()
+    if not token or current_app.config.get("TESTING"):
+        return None
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/{method}",
+        data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=config.TELEGRAM_TIMEOUT) as reply:
+            return json.loads(reply.read().decode("utf-8"))
+    except (OSError, ValueError) as exc:
+        current_app.logger.warning("Telegram %s işlamadi: %s", method, exc)
+        return None
+
+
+def ensure_webhook():
+    """Bot yangiliklari şu saytga kelsin (setWebhook) — har jarayonda bir marta, faqat HTTPS manzilga."""
+    url = public_base() + url_for("auth.telegram_webhook")
+    if not url.startswith("https://") or current_app.config.get("TESTING"):
+        return False
+    with _webhook_lock:
+        if _webhook_state["url"] == url:
+            return True
+        if time.time() - _webhook_state["checked"] < 60:
+            return False
+        _webhook_state["checked"] = time.time()
+    result = bot_api("setWebhook", {
+        "url": url, "secret_token": webhook_secret(), "allowed_updates": ["message", "callback_query"],
+    })
+    if result and result.get("ok"):
+        with _webhook_lock:
+            _webhook_state["url"] = url
+        return True
+    return False
+
+
+@bp.post("/telegram/link")
+def telegram_link():
+    if not bot_login_enabled():
+        return error("telegram_disabled", 404)
+    ensure_webhook()
+    raw = secrets.token_urlsafe(24)  # 32 belgi: A-Z a-z 0-9 _ -
+    code = str(1000 + secrets.randbelow(9000))
+    now = time.time()
+    db = community.get_db()
+    db.execute("DELETE FROM tg_logins WHERE created_at < ?", (now - 86400,))
+    db.execute(
+        "INSERT INTO tg_logins (token_hash, code, created_at, status, source) VALUES (?, ?, ?, 'pending', ?)",
+        (_token_hash(raw), code, now, beta.session_source()),
+    )
+    db.commit()
+    session["tg_link"] = raw
+    username = bot_username()
+    return jsonify({
+        "ok": True, "code": code, "ttl": TG_LINK_TTL,
+        "url": f"https://t.me/{username}?start=login_{raw}",
+        "app_url": f"tg://resolve?domain={username}&start=login_{raw}",
+    })
+
+
+@bp.post("/telegram/check")
+def telegram_check():
+    raw = session.get("tg_link")
+    if not raw:
+        return jsonify({"ok": True, "status": "none"})
+    db = community.get_db()
+    row = db.execute("SELECT * FROM tg_logins WHERE token_hash = ?", (_token_hash(raw),)).fetchone()
+    if row is None or time.time() - float(row["created_at"]) > TG_LINK_TTL:
+        session.pop("tg_link", None)
+        return jsonify({"ok": True, "status": "expired"})
+    if row["status"] in ("pending", "started"):
+        return jsonify({"ok": True, "status": row["status"]})
+    db.execute("DELETE FROM tg_logins WHERE id = ?", (row["id"],))
+    db.commit()
+    session.pop("tg_link", None)
+    if row["status"] != "ok":
+        return jsonify({"ok": True, "status": row["status"]})  # denied / blocked
+    user = db.execute(
+        "SELECT id, auth_provider, provider_id, full_name, avatar_url, username, blocked FROM users WHERE id = ?",
+        (row["user_id"],),
+    ).fetchone()
+    if user is None:
+        return jsonify({"ok": True, "status": "expired"})
+    if user["blocked"]:
+        record_event(user["id"], "blocked", "telegram")
+        return jsonify({"ok": True, "status": "blocked"})
+    login(user)
+    return jsonify({"ok": True, "status": "ok", "user": public_user(user)})
+
+
+BOT_TEXTS = {
+    "confirm": "🔐 <b>Yoş dasturçi</b> saytiga kiriş sōrovi\n\nSaytdagi kod: <b>{code}</b>\n\n"
+               "Bu sizmisiz? Agar havolani ōzingiz bosmagan bōlsangiz, «Yōq»ni bosing.",
+    "yes": "✅ Ha, kiraman",
+    "no": "❌ Yōq",
+    "done": "✅ <b>Tayyor!</b> Brauzerga qayting — sayt ōzi oçiladi.\n\n🕒 {time} (Toşkent vaqti)\n"
+            "Agar bu siz bōlmasangiz, saytdagi «Boḡlaniş» orqali bizga xabar bering.",
+    "denied": "❌ Kiriş rad etildi. Akkauntingiz xavfsiz.",
+    "blocked": "🚫 Akkauntingiz bloklangan. Savollar bōlsa, sayt administratoriga yozing.",
+    "expired": "⌛ Bu havola eskirgan yoki allaqaçon işlatilgan. Saytda «Telegram orqali kiriş»ni qayta bosing.",
+    "welcome": "👋 Salom! Bu — <b>Yoş dasturçi</b> saytining boti.\n\n"
+               "Saytga kiriş uçun saytdagi «Telegram orqali kiriş» tugmasini bosing — men şu yerda tasdiq sōrayman.",
+    "open_site": "🌐 Saytni oçiş",
+    "open_in_tg": "📱 Telegram ičida oçiş",
+}
+
+
+def _site_buttons():
+    site = public_base() + "/uz/"
+    rows = [[{"text": BOT_TEXTS["open_site"], "url": site}]]
+    if site.startswith("https://"):
+        rows.append([{"text": BOT_TEXTS["open_in_tg"], "web_app": {"url": site}}])
+    return {"inline_keyboard": rows}
+
+
+def _bot_message(message):
+    chat, sender = message.get("chat") or {}, message.get("from") or {}
+    if chat.get("type") != "private" or sender.get("is_bot") or not str(sender.get("id", "")).isdigit():
+        return
+    match = re.fullmatch(r"/start login_([A-Za-z0-9_-]{20,64})", str(message.get("text") or "").strip())
+    if not match:
+        bot_api("sendMessage", {"chat_id": chat["id"], "text": BOT_TEXTS["welcome"], "parse_mode": "HTML",
+                                "reply_markup": _site_buttons()})
+        return
+    db = community.get_db()
+    row = db.execute("SELECT * FROM tg_logins WHERE token_hash = ?", (_token_hash(match.group(1)),)).fetchone()
+    if row is None or row["status"] not in ("pending", "started") or time.time() - float(row["created_at"]) > TG_LINK_TTL:
+        bot_api("sendMessage", {"chat_id": chat["id"], "text": BOT_TEXTS["expired"]})
+        return
+    db.execute("UPDATE tg_logins SET status = 'started', tg_id = ? WHERE id = ?", (str(sender["id"]), row["id"]))
+    db.commit()
+    bot_api("sendMessage", {
+        "chat_id": chat["id"], "parse_mode": "HTML",
+        "text": BOT_TEXTS["confirm"].format(code=row["code"]),
+        "reply_markup": {"inline_keyboard": [[
+            {"text": BOT_TEXTS["yes"], "callback_data": f"ok:{row['id']}"},
+            {"text": BOT_TEXTS["no"], "callback_data": f"no:{row['id']}"},
+        ]]},
+    })
+
+
+def _bot_callback(callback):
+    sender, message = callback.get("from") or {}, callback.get("message") or {}
+    match = re.fullmatch(r"(ok|no):(\d{1,15})", str(callback.get("data") or ""))
+
+    def finish(text, alert="", buttons=None):
+        bot_api("answerCallbackQuery", {"callback_query_id": callback.get("id"), "text": alert})
+        if message.get("message_id"):
+            payload = {"chat_id": (message.get("chat") or {}).get("id"), "message_id": message["message_id"],
+                       "text": text, "parse_mode": "HTML"}
+            if buttons:
+                payload["reply_markup"] = buttons
+            bot_api("editMessageText", payload)
+
+    if not match or not str(sender.get("id", "")).isdigit():
+        return finish(BOT_TEXTS["expired"])
+    db = community.get_db()
+    row = db.execute("SELECT * FROM tg_logins WHERE id = ?", (int(match.group(2)),)).fetchone()
+    # Tasdiqni faqat “Start” bosgan kişining ōzi bera oladi
+    if (row is None or row["status"] != "started" or row["tg_id"] != str(sender["id"])
+            or time.time() - float(row["created_at"]) > TG_LINK_TTL):
+        return finish(BOT_TEXTS["expired"])
+    if match.group(1) == "no":
+        db.execute("UPDATE tg_logins SET status = 'denied' WHERE id = ?", (row["id"],))
+        db.commit()
+        return finish(BOT_TEXTS["denied"])
+    user = upsert_user("telegram", str(sender["id"]), _telegram_name(sender), "", _telegram_username(sender),
+                       source=row["source"])
+    if user["blocked"]:
+        db.execute("UPDATE tg_logins SET status = 'blocked' WHERE id = ?", (row["id"],))
+        db.commit()
+        return finish(BOT_TEXTS["blocked"])
+    db.execute("UPDATE tg_logins SET status = 'ok', user_id = ? WHERE id = ?", (user["id"], row["id"]))
+    db.commit()
+    moment = time.strftime("%d.%m.%Y %H:%M", time.gmtime(time.time() + 5 * 3600))
+    return finish(BOT_TEXTS["done"].format(time=moment), "✅", _site_buttons())
+
+
+@bp.post("/telegram/webhook")
+def telegram_webhook():
+    """Telegram bot yangiliklari. Faqat maxfiy sarlavha tōḡri bōlsa qabul qilinadi (CSRF tekşiruvi şu sababli yōq)."""
+    sent = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not bot_token() or not hmac.compare_digest(sent.encode("utf-8"), webhook_secret().encode("utf-8")):
+        return error("forbidden", 403)
+    update = request.get_json(silent=True)
+    if isinstance(update, dict):
+        try:
+            if isinstance(update.get("callback_query"), dict):
+                _bot_callback(update["callback_query"])
+            elif isinstance(update.get("message"), dict):
+                _bot_message(update["message"])
+        except Exception as exc:  # Telegram xatoni qayta-qayta yubormasin — 200 qaytariladi
+            current_app.logger.warning("Telegram webhook xatosi: %s", exc)
+    return jsonify({"ok": True})
+
+
 # ---------------------------------------------------------------- Google OAuth 2.0
 def google_enabled():
     return bool(current_app.config.get("GOOGLE_CLIENT_ID") and current_app.config.get("GOOGLE_CLIENT_SECRET"))
@@ -467,6 +698,7 @@ def me():
             "user": public_user(current_user()),
             "providers": {
                 "telegram": bool(username and bot_id()),
+                "telegram_bot": bot_login_enabled(),
                 "google": google_enabled(),
             },
             "admin": _is_admin(),
@@ -537,6 +769,7 @@ def init_app(app):
         # Sahifalarda “yopiq kontent” belgisi (Google paywall structured data) — faqat kiriş majburiy bōlsa
         return {"paywalled": login_required_now}
     app.config.setdefault("TELEGRAM_BOT_USERNAME", config.TELEGRAM_BOT_USERNAME)
+    app.config.setdefault("TELEGRAM_BOT_LOGIN", config.TELEGRAM_BOT_LOGIN)
     app.config.setdefault("TELEGRAM_AUTH_MAX_AGE", config.TELEGRAM_AUTH_MAX_AGE)
     app.config.setdefault("GOOGLE_CLIENT_ID", config.GOOGLE_CLIENT_ID)
     app.config.setdefault("GOOGLE_CLIENT_SECRET", config.GOOGLE_CLIENT_SECRET)

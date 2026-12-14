@@ -121,7 +121,9 @@ limiter = RateLimiter()
 # (usul, yōl regex’i, guruh, config kaliti). Limit — daqiqasiga.
 RATE_RULES = (
     ("POST", re.compile(r"^/admin/login/?$"), "admin_login", "RATE_LIMIT_ADMIN"),
-    (None, re.compile(r"^/auth/"), "auth", "RATE_LIMIT_AUTH"),
+    # Telegram serveri (webhook) cheklanmaydi; bot orqali kirişni kutiş (har 2.5 soniyada) — alohida limit
+    ("POST", re.compile(r"^/auth/telegram/check$"), "tg_check", "RATE_LIMIT_TG_CHECK"),
+    (None, re.compile(r"^/auth/(?!telegram/webhook$)"), "auth", "RATE_LIMIT_AUTH"),
     ("POST", re.compile(r"^/api/(reviews|contact)$"), "comments", "RATE_LIMIT_COMMENTS"),
     ("POST", re.compile(r"^/[a-z]{2}/sorovnoma/$"), "comments", "RATE_LIMIT_COMMENTS"),
     ("POST", re.compile(r"^/api/exam/(start|[A-Za-z0-9_-]+/submit)$"), "exam", "RATE_LIMIT_EXAM"),
@@ -179,8 +181,14 @@ def _sent_csrf():
     return ""
 
 
+# Brauzerdan emas, Telegram serveridan keladi — maxfiy sarlavha bilan tekşiriladi (auth.telegram_webhook)
+CSRF_EXEMPT = frozenset({"auth.telegram_webhook"})
+
+
 def check_csrf():
     if request.method in SAFE_METHODS or not current_app.config.get("CSRF_ENABLED", True):
+        return None
+    if request.endpoint in CSRF_EXEMPT:
         return None
     expected = session.get("csrf", "")
     sent = _sent_csrf()

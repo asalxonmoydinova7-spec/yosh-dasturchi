@@ -41,6 +41,8 @@ JS_KEYS = (
     "kind_praise", "kind_suggestion", "kind_issue", "star_n",
     "my_messages_empty", "message_delivered",
     "login_ok", "login_error", "logged_out", "logout", "login",
+    "tg_wait_title", "tg_wait_steps", "tg_code", "tg_open", "tg_waiting", "tg_phone_way", "tg_expired", "tg_denied",
+    "tg_blocked",
     *(f"topic_{topic}" for topic in TOPICS),
 )
 

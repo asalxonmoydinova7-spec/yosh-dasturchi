@@ -44,6 +44,7 @@ app.config.update(
     CSRF_ENABLED=True,
     RATELIMIT_ENABLED=True,
     RATE_LIMIT_AUTH=config.RATE_LIMIT_AUTH,
+    RATE_LIMIT_TG_CHECK=config.RATE_LIMIT_TG_CHECK,
     RATE_LIMIT_COMMENTS=config.RATE_LIMIT_COMMENTS,
     RATE_LIMIT_EXAM=config.RATE_LIMIT_EXAM,
     RATE_LIMIT_PROGRESS=60,  # ishlarni saqlaş: bir neça soniyada bir marta
