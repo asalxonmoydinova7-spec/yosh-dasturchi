@@ -68,7 +68,7 @@ class BotLoginTests(SecurityTestCase):
         me = self.client.get("/auth/me").get_json()
         self.assertEqual(me["user"]["name"], "Asal Karimova")
         self.assertEqual(self.sql("SELECT username FROM users")[0][0], "@asal_coder")
-        self.assertEqual(self.sql("SELECT COUNT(*) FROM tg_logins")[0][0], 0)  # bir martalik
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM tg_logins WHERE status <> 'magic'")[0][0], 0)  # bir martalik
         self.assertEqual(self.sql("SELECT event FROM login_events"), [("login",)])
 
     def test_database_keeps_only_token_hash(self):
@@ -170,3 +170,76 @@ class BotLoginTests(SecurityTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MagicLinkTests(BotLoginTests):
+    """Botdagi “🌐 Saytni oçiş” — bir martalik havola: istalgan brauzerda (Telegram ičidagisida ham) ōzi kiradi."""
+
+    def setUp(self):
+        super().setUp()
+        self.sent = []
+        self.saved_api = auth.bot_api
+        auth.bot_api = lambda method, payload: self.sent.append((method, payload)) or {"ok": True}
+
+    def tearDown(self):
+        auth.bot_api = self.saved_api
+        super().tearDown()
+
+    def open_url(self):
+        for _method, payload in reversed(self.sent):
+            for row in (payload.get("reply_markup") or {}).get("inline_keyboard", []):
+                for button in row:
+                    if "/auth/telegram/open" in button.get("url", ""):
+                        return button["url"].split("://", 1)[-1].split("/", 1)[1]
+        self.fail("havola topilmadi")
+
+    def fresh_client(self):
+        client = app.app.test_client()
+        client.get("/uz/")
+        return client
+
+    def test_open_site_button_after_confirm_logs_in_another_browser(self):
+        _data, token = self.link()
+        self.start(token)
+        self.press("ok", self.sql("SELECT id FROM tg_logins WHERE status = 'started'")[0][0])
+        url = "/" + self.open_url()
+        other = self.fresh_client()
+        response = other.get(url)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.headers["Location"].endswith("/uz/"))
+        self.assertEqual(other.get("/auth/me").get_json()["user"]["name"], "Asal Karimova")
+        # Bir marta: ikkinçi brauzer kira olmaydi
+        third = self.fresh_client()
+        response = third.get(url)
+        self.assertIn("#login-expired", response.headers["Location"])
+        self.assertIsNone(third.get("/auth/me").get_json()["user"])
+
+    def test_plain_start_gives_one_tap_login(self):
+        self.hook({"message": {"message_id": 1, "from": {**TG_USER, "language_code": "ru"},
+                               "chat": {"id": TG_USER["id"], "type": "private"}, "text": "/start"}})
+        url = "/" + self.open_url()
+        self.assertIn("next=/ru/", url.replace("%2F", "/"))
+        other = self.fresh_client()
+        other.get(url)
+        self.assertEqual(other.get("/auth/me").get_json()["user"]["name"], "Asal Karimova")
+        self.assertEqual(self.sql("SELECT source FROM users")[0][0], "telegram_bot")
+
+    def test_expired_and_fake_links(self):
+        self.hook({"message": {"message_id": 1, "from": TG_USER, "chat": {"id": TG_USER["id"], "type": "private"},
+                               "text": "/start"}})
+        url = "/" + self.open_url()
+        self.sql("UPDATE tg_logins SET created_at = ?", (time.time() - auth.TG_LINK_TTL - 5,))
+        other = self.fresh_client()
+        other.get(url)
+        self.assertIsNone(other.get("/auth/me").get_json()["user"])
+        self.assertIn("#login-expired", other.get("/auth/telegram/open?t=soxta&next=/uz/").headers["Location"])
+        evil = other.get("/auth/telegram/open?t=x&next=//evil.example/")
+        self.assertNotIn("evil.example", evil.headers["Location"])
+
+    def test_blocked_user_gets_no_link(self):
+        self.post("/auth/telegram", {"telegram": widget_payload(id=TG_USER["id"])})
+        self.post("/auth/logout")
+        self.sql("UPDATE users SET blocked = 1")
+        self.hook({"message": {"message_id": 1, "from": TG_USER, "chat": {"id": TG_USER["id"], "type": "private"},
+                               "text": "/start"}})
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM tg_logins WHERE status = 'magic'")[0][0], 0)

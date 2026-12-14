@@ -370,6 +370,13 @@
       open();
       fail();
     }
+    // Botdagi “Saytni oçiş” havolasi eskirgan yoki allaqaçon işlatilgan
+    if (location.hash === "#login-expired" && !info.user) {
+      history.replaceState(null, "", here());
+      open();
+      status.className = "form-status error";
+      status.textContent = tx("tg_expired");
+    }
     telegramReturn();
     telegramWebApp();
     resumeBotLogin();

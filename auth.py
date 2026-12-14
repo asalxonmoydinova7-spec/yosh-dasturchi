@@ -461,24 +461,77 @@ BOT_TEXTS = {
                "Bu sizmisiz? Agar havolani ōzingiz bosmagan bōlsangiz, «Yōq»ni bosing.",
     "yes": "✅ Ha, kiraman",
     "no": "❌ Yōq",
-    "done": "✅ <b>Tayyor!</b> Brauzerga qayting — sayt ōzi oçiladi.\n\n🕒 {time} (Toşkent vaqti)\n"
+    "done": "✅ <b>Tayyor!</b> Brauzerga qayting — sayt ōzi oçiladi. Yoki pastdagi «🌐 Saytni oçiş»ni bosing — "
+            "u ham sizni avtomatik kiritadi.\n\n🕒 {time} (Toşkent vaqti)\n"
             "Agar bu siz bōlmasangiz, saytdagi «Boḡlaniş» orqali bizga xabar bering.",
     "denied": "❌ Kiriş rad etildi. Akkauntingiz xavfsiz.",
     "blocked": "🚫 Akkauntingiz bloklangan. Savollar bōlsa, sayt administratoriga yozing.",
     "expired": "⌛ Bu havola eskirgan yoki allaqaçon işlatilgan. Saytda «Telegram orqali kiriş»ni qayta bosing.",
     "welcome": "👋 Salom! Bu — <b>Yoş dasturçi</b> saytining boti.\n\n"
-               "Saytga kiriş uçun saytdagi «Telegram orqali kiriş» tugmasini bosing — men şu yerda tasdiq sōrayman.",
+               "Pastdagi «🌐 Saytni oçiş» tugmasini bosing — sayt oçiladi va siz avtomatik kirasiz.\n"
+               "⏳ Tugma 10 daqiqa va bir marta amal qiladi; keyin /start ni qayta yuboring.",
     "open_site": "🌐 Saytni oçiş",
     "open_in_tg": "📱 Telegram ičida oçiş",
 }
 
 
-def _site_buttons():
-    site = public_base() + "/uz/"
-    rows = [[{"text": BOT_TEXTS["open_site"], "url": site}]]
+def _lang_path(sender):
+    code = str((sender or {}).get("language_code") or "")[:2]
+    return f"/{code}/" if code in ("ru", "en") else "/uz/"
+
+
+def magic_link(user_id, path="/uz/"):
+    """Bir martalik shaxsiy kiriş havolasi: qaysi brauzerda oçilsa ham, şu foydalanuvçi bilan kiradi.
+    Faqat botning şu foydalanuvçiga yozgan xabarida beriladi; 10 daqiqa, bir marta."""
+    raw = secrets.token_urlsafe(24)
+    db = community.get_db()
+    db.execute("DELETE FROM tg_logins WHERE created_at < ?", (time.time() - 86400,))
+    db.execute(
+        "INSERT INTO tg_logins (token_hash, code, created_at, status, user_id) VALUES (?, '', ?, 'magic', ?)",
+        (_token_hash(raw), time.time(), int(user_id)),
+    )
+    db.commit()
+    return public_base() + url_for("auth.telegram_open", t=raw, next=path)
+
+
+def _site_buttons(user_id=None, sender=None):
+    path = _lang_path(sender)
+    site = public_base() + path
+    open_url = magic_link(user_id, path) if user_id else site
+    rows = [[{"text": BOT_TEXTS["open_site"], "url": open_url}]]
     if site.startswith("https://"):
-        rows.append([{"text": BOT_TEXTS["open_in_tg"], "web_app": {"url": site}}])
+        rows.append([{"text": BOT_TEXTS["open_in_tg"], "web_app": {"url": site}}])  # Mini App — initData bilan kiradi
     return {"inline_keyboard": rows}
+
+
+@bp.get("/telegram/open")
+def telegram_open():
+    """Botdagi “🌐 Saytni oçiş” tugmasi: bir martalik havola bilan şu brauzerda kiriş va kerakli sahifaga ōtiş."""
+    target = safe_next(request.args.get("next"), "/uz/")
+    raw = str(request.args.get("t") or "")[:100]
+    db = community.get_db()
+    row = db.execute(
+        "SELECT * FROM tg_logins WHERE token_hash = ? AND status = 'magic'", (_token_hash(raw),)
+    ).fetchone() if raw else None
+    if row is not None:
+        db.execute("DELETE FROM tg_logins WHERE id = ?", (row["id"],))  # bir marta işlatiladi
+        db.commit()
+    if row is None or time.time() - float(row["created_at"]) > TG_LINK_TTL:
+        return redirect(target + "#login-expired")
+    user = db.execute(
+        "SELECT id, auth_provider, provider_id, full_name, avatar_url, username, blocked FROM users WHERE id = ?",
+        (row["user_id"],),
+    ).fetchone()
+    if user is None:
+        return redirect(target)
+    if user["blocked"]:
+        record_event(user["id"], "blocked", "telegram")
+        return redirect(target)
+    login(user)
+    response = redirect(target)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def _bot_message(message):
@@ -487,8 +540,14 @@ def _bot_message(message):
         return
     match = re.fullmatch(r"/start login_([A-Za-z0-9_-]{20,64})", str(message.get("text") or "").strip())
     if not match:
+        # Oddiy /start (yoki istalgan xabar): akkaunt tayyorlanadi va “Saytni oçiş” bir bosişda kiritadi
+        user = upsert_user("telegram", str(sender["id"]), _telegram_name(sender), "", _telegram_username(sender),
+                           source="telegram_bot")
+        if user["blocked"]:
+            bot_api("sendMessage", {"chat_id": chat["id"], "text": BOT_TEXTS["blocked"]})
+            return
         bot_api("sendMessage", {"chat_id": chat["id"], "text": BOT_TEXTS["welcome"], "parse_mode": "HTML",
-                                "reply_markup": _site_buttons()})
+                                "reply_markup": _site_buttons(user["id"], sender)})
         return
     db = community.get_db()
     row = db.execute("SELECT * FROM tg_logins WHERE token_hash = ?", (_token_hash(match.group(1)),)).fetchone()
@@ -541,7 +600,7 @@ def _bot_callback(callback):
     db.execute("UPDATE tg_logins SET status = 'ok', user_id = ? WHERE id = ?", (user["id"], row["id"]))
     db.commit()
     moment = time.strftime("%d.%m.%Y %H:%M", time.gmtime(time.time() + 5 * 3600))
-    return finish(BOT_TEXTS["done"].format(time=moment), "✅", _site_buttons())
+    return finish(BOT_TEXTS["done"].format(time=moment), "✅", _site_buttons(user["id"], sender))
 
 
 @bp.post("/telegram/webhook")
