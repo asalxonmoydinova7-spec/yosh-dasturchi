@@ -4,7 +4,7 @@
    - sahifalar va sayt fayllari: avval tarmoq (doim yangi), internet bōlmasa — saqlangan nusxa;
    - şriftlar va CDN kutubxonalari (Prism, Mermaid): avval saqlangan nusxa (tez);
    - /api/ sōrovlari va Pyodide (juda katta) saqlanmaydi. */
-const VERSION = "yd-v9";
+const VERSION = "yd-v10";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const OFFLINE = "/static/offline.html";

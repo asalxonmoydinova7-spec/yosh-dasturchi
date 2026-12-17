@@ -46,7 +46,7 @@ for i in range(1, 6):
 event: when ▶ clicked
 variables: set i to `1`
 control: repeat `5`
-  looks: say (join `Step` i) for `1` seconds
+  looks: say (join `Step ` i) for `1` seconds
   variables: change i by `1`
 ```
 ```cpp

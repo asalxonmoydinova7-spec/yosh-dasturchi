@@ -799,5 +799,35 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(plain_text("## Sarlavha\n::: widget x\n**qalin** `kod`"), "Sarlavha qalin kod")
 
 
+class RunnerTests(unittest.TestCase):
+    """Brauzerda kod bajariş (code-runner.js): CSP va Scratch matnini birlaştiriş."""
+
+    def test_js_sandbox_scripts_carry_the_page_nonce(self):
+        # srcdoc iframe CSP’ni meros oladi: nonce’siz skript bloklanadi va JavaScript misollari jim qoladi
+        source = (Path(app.ROOT) / "static/js/code-runner.js").read_text(encoding="utf-8")
+        self.assertIn('<script nonce="${PAGE_NONCE}">', source)
+        self.assertNotIn("<script>", source)
+
+    def test_lesson_with_js_example_has_a_nonce_for_the_sandbox(self):
+        with app.app.test_client() as client:
+            saved = app.app.config["LOGIN_REQUIRED"]
+            app.app.config["LOGIN_REQUIRED"] = False
+            try:
+                response = client.get("/uz/kitob/04-sikllar/for-sikli/")
+            finally:
+                app.app.config["LOGIN_REQUIRED"] = saved
+        html = response.get_data(as_text=True)
+        nonce = re.search(r"'nonce-([^']+)'", response.headers["Content-Security-Policy"]).group(1)
+        self.assertIn("data-js-runner", html)
+        self.assertIn(f'<script nonce="{nonce}"', html)
+
+    def test_uz_scratch_text_is_joined_with_the_join_block(self):
+        for path in (Path(app.ROOT) / "content/uz").rglob("*.md"):
+            for block in re.findall(r"```scratch\n(.*?)```", path.read_text(encoding="utf-8"), re.S):
+                for text in block.splitlines():
+                    if re.search(r"^\s*looks:.*` va ", text):
+                        self.assertIn("ni birlaştir", text, path)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -46,7 +46,7 @@ for i in range(1, 6):
 event: ▶ bosilganda
 variables: i ni `1` ga tenglaş
 control: `5` marta takrorlaş
-  looks: (`Qadam` va i) de `1` soniya
+  looks: (`Qadam ` va i ni birlaştiriş) de `1` soniya
   variables: i ni `1` ga ōzgartiriş
 ```
 ```cpp

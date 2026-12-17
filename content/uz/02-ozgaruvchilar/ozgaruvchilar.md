@@ -51,7 +51,7 @@ print("Ochko:", ochko)
 event: ▶ bosilganda
 variables: oçko ni `0` ga tenglaş
 variables: oçko ni `10` ga ōzgartiriş
-looks: (`Oçko:` va oçko) ni birlaştir de
+looks: (`Oçko: ` va oçko) ni birlaştir de
 ```
 ```cpp
 #include <iostream>

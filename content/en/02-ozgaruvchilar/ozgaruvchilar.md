@@ -51,7 +51,7 @@ print("Score:", score)
 event: when ▶ clicked
 variables: set score to `0`
 variables: change score by `10`
-looks: say (join `Score:` score)
+looks: say (join `Score: ` score)
 ```
 ```cpp
 #include <iostream>

@@ -214,6 +214,11 @@
     ],
   };
 
+  // srcdoc iframe sahifaning CSP siyosatini meros oladi: nonce’siz skript jimgina bloklanadi.
+  // Şuning uçun sandbox skriptlariga sahifaning nonce’i beriladi (u har sōrovda yangilanadi).
+  const PAGE_NONCE = document.querySelector("script[nonce]")?.nonce || "";
+  const SANDBOX_SCRIPT = `<script nonce="${PAGE_NONCE}">`;
+
   // Sandbox içidagi yordamçi: console, prompt, alert va xatolarni ota sahifaga yuboradi.
   // DIQQAT: bu funksiya matn sifatida (toString) iframe’ga kōçiriladi — taşqi ōzgaruvçilarga murojaat qilmasin.
   function ydHarness(cfg) {
@@ -474,7 +479,7 @@
       }
       const inputs = inputBox && inputBox.value.trim() ? inputBox.value.replace(/\r/g, "").replace(/\n+$/, "").split("\n") : [];
       const cfg = JSON.stringify({ token, limit: JS.limit, inputs }).replace(/</g, "\\u003c");
-      const prefix = `<!doctype html><html><head><meta charset="utf-8"><script>(${ydHarness})(${cfg});</script></head><body><script>`;
+      const prefix = `<!doctype html><html><head><meta charset="utf-8">${SANDBOX_SCRIPT}(${ydHarness})(${cfg});</script></head><body>${SANDBOX_SCRIPT}`;
       offset = (prefix.match(/\n/g) || []).length;
       const safe = body.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
       frame = document.createElement("iframe");
@@ -482,11 +487,19 @@
       frame.setAttribute("sandbox", "allow-scripts allow-modals");
       frame.setAttribute("aria-hidden", "true");
       frame.setAttribute("tabindex", "-1");
-      frame.srcdoc = `${prefix}${safe}\n</script><script>parent.postMessage({ ydjs: ${JSON.stringify(token)}, type: "done" }, "*");</script></body></html>`;
+      frame.srcdoc = `${prefix}${safe}\n</script>${SANDBOX_SCRIPT}parent.postMessage({ ydjs: ${JSON.stringify(token)}, type: "done" }, "*");</script></body></html>`;
       runButton.disabled = true;
       // Zaxira: “done” kelmasa ham tugma qayta bosiladigan bōlsin (masalan, foydalanuvçi prompt’ga uzoq javob yozsa)
       safety = setTimeout(() => { runButton.disabled = false; }, 8000);
       frame.addEventListener("error", () => { line(output, `${JS.text.failed}\n`, "err"); finish(); });
+      // Sahifa yuklandi-yu, birorta xabar kelmadi — skript bloklangan: bōş oyna ōrniga xabar çiqadi
+      const current = frame;
+      frame.addEventListener("load", () => setTimeout(() => {
+        if (frame !== current || finished || printed) return;
+        printed = true;
+        line(output, `${JS.text.failed}\n`, "err");
+        finish();
+      }, 1000));
       runner.append(frame);
     });
   });
@@ -1046,11 +1059,20 @@
       const W = WORDS[this.lang];
       const join = JOIN[this.lang](s);
       if (join) return join.map((part) => toStr(ev(part))).join("");
+      // “(`Qadam` va i) de” — “ni birlaştiriş” yozilmasa ham, matn qatnaşgani uçun bu birlaştiriş
+      if (!boolean) {
+        const parts = s.split(W.and);
+        const isText = (part) => { const m = part.trim().match(/^⟦(\d+)⟧$/); return m && slots[Number(m[1])]?.k === "lit" && !isNum(slots[Number(m[1])].v); };
+        if (parts.length > 1 && parts.some(isText)) return parts.map((part) => toStr(ev(part))).join("");
+      }
       const looksLogical = (part) => /⟦|[=<>≠]/.test(part) || boolean;
       for (const [word, fn] of [[W.or, "some"], [W.and, "every"]]) {
         const parts = s.split(word);
         if (parts.length > 1 && parts.every(looksLogical)) return parts[fn]((part) => truthy(ev(part, true)));
       }
+      // Scratch’dagi olti burçakli mantiqiy blok: < ball > 59 > — taşqi < > qavs vazifasida
+      const hex = s.match(/^<\s+(.+)\s+>$/);
+      if (hex) return truthy(ev(hex[1], true));
       const not = s.match(NOT[this.lang]);
       if (not) return !truthy(ev(not[1], true));
       const cmp = s.match(/^(.+?)\s*(=|≠|<=|>=|≤|≥|<|>)\s*(.+)$/);
